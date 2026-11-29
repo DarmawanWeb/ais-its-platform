@@ -52,7 +52,7 @@ Tindak lanjut kit (patch 0.3.1 berjalan lebih awal di workflow `wf_623e7075-038`
 terputus dari NATS tetap aktif setelah TTL pin; pesan yang ter-buffer melewati jeda > TTL diproses dengan pin lama;
 drain NATS saat shutdown tanpa batas waktu; deskripsi OpenAPI `@RequirePlatformAdmin()` menyebut API key walau rute menolak API key.
 | Migrator Mongo (build → review → perbaikan) — ✅ selesai 2026-11-22 11:55 UTC | `wf_8f7d6d22-70f` | `migrator-workflow.js` |
-| Patch kit (nest 0.3.1 / contracts 0.4.1: consumer eksklusif, drain NATS, OpenAPI admin, label audit, metode security, catatan katalog) + Helm replika/rolling update — mulai 2026-11-26 22:10 UTC | `wf_623e7075-038` | `kit-patch-workflow.js` (salinan dari `~/.claude/projects/.../workflows/scripts/ais-its-kit-patch-wf_623e7075-038.js`) |
+| Patch kit (nest 0.3.1 / contracts 0.4.1: consumer eksklusif, drain NATS, OpenAPI admin, label audit, metode security, catatan katalog) + Helm replika/rolling update — ✅ selesai 2026-11-29 10:50 UTC: contracts 0.4.1 + nest 0.3.1 dirilis (kit `2b0c580`), Helm `2551d23`, docs/template `98dd999` | `wf_623e7075-038` | `kit-patch-workflow.js` (salinan dari `~/.claude/projects/.../workflows/scripts/ais-its-kit-patch-wf_623e7075-038.js`) |
 
 Berikutnya (script sudah siap di scratchpad):
 - Tahap 5c: `node gen-upgrade-notes.mjs` (catatan per service di `seemp-ref/notes/upgrade/` dari triage kit, panduan
