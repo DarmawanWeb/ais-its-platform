@@ -3,3 +3,4 @@
   _helpers.tpl). Renders no object: a broken rule fails the render.
 */}}
 {{- include "ais-its-platform.checkIngestorFeeds" . }}
+{{- include "ais-its-platform.checkNatsAuth" . }}

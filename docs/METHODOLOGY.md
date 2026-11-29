@@ -88,12 +88,12 @@ Katalog: **122 metode** dan **164 referensi** (100 terverifikasi, 5 terverifikas
 | 3.2 | [`geo.speed_from_positions`](#geo.speed_from_positions) | Kecepatan segmen dari dua posisi AIS (batas 30 kn) | `emission` | diimplementasikan | ⚠️ |
 | 3.3 | [`geo.rhumb_line_course`](#geo.rhumb_line_course) | Haluan kapal dari dua posisi (bearing loksodrom dengan koreksi kuadran) | `emission` | diimplementasikan | ✓ |
 | 3.4 | [`geo.coast_distance`](#geo.coast_distance) | Jarak posisi ke "garis pantai" (titik terdekat pada cincin poligon) | `ais-pipeline` | diimplementasikan | ✓ |
-| 3.5 | [`geo.fe_marker_clustering`](#geo.fe_marker_clustering) | Clustering penanda dan filter posisi basi di frontend | — | tidak diimplementasikan di v2 | ✓ |
+| 3.5 | [`geo.fe_marker_clustering`](#geo.fe_marker_clustering) | Pengelompokan penanda kapal dan penyaringan posisi basi di peta | — | tidak diimplementasikan di v2 | ✓ |
 | 4.1 | [`data.ais_ingest_rules`](#data.ais_ingest_rules) | Normalisasi pesan AIS, filter duplikat dan retensi | `ais-pipeline` | diimplementasikan | ⚠️ |
 | 4.2 | [`navstatus.ais_codes`](#navstatus.ais_codes) | Kode status navigasi AIS dan heading "tidak tersedia" | `contracts` | diimplementasikan | ✓ |
 | 4.3 | [`navstatus.prediction`](#navstatus.prediction) | Prediksi status navigasi (berlabuh jangkar vs berlayar) secara heuristik | `ais-pipeline` | diimplementasikan | ⚠️ |
 | 5.1 | [`ews.pipeline_distance_status`](#ews.pipeline_distance_status) | Status Early Warning System pipa (500 m / 1 750 m, hanya kapal berlabuh jangkar) | `safety` | diimplementasikan | ⚠️ |
-| 5.2 | [`ews.fe_buffer_polygons`](#ews.fe_buffer_polygons) | Gambar buffer pipa 500 m / 1 750 m di frontend | — | tidak diimplementasikan di v2 | ✓ |
+| 5.2 | [`ews.fe_buffer_polygons`](#ews.fe_buffer_polygons) | Penggambaran buffer pipa 500 m / 1 750 m di peta | — | tidak diimplementasikan di v2 | ✓ |
 | 6.1 | [`collision.cpa_tcpa`](#collision.cpa_tcpa) | Risiko tubrukan dari CPA/TCPA (gerak relatif dua kapal) | `safety` | diimplementasikan | ⚠️ |
 | 7.1.1 | [`fuel.method_selection`](#fuel.method_selection) | Prioritas metode estimasi bahan bakar (telemetri > rumus pertama > Holtrop) | `emission` | diimplementasikan | ⚠️ |
 | 7.1.2 | [`telemetry.fuel_reading_usage`](#telemetry.fuel_reading_usage) | Pemakaian bacaan bahan bakar telemetri pada segmen CII | `emission` | diimplementasikan | ⚠️ |
@@ -124,12 +124,12 @@ Katalog: **122 metode** dan **164 referensi** (100 terverifikasi, 5 terverifikas
 | 7.4.3 | [`weather.encounter_angle`](#weather.encounter_angle) | Sudut datang angin relatif terhadap haluan kapal | `emission` | diimplementasikan | ✓ |
 | 7.4.4 | [`weather.kwon_direction_coefficient`](#weather.kwon_direction_coefficient) | Koefisien reduksi arah cuaca Kwon C_beta | `emission` | diimplementasikan | ⚠️ |
 | 7.4.5 | [`weather.kwon_speed_coefficient`](#weather.kwon_speed_coefficient) | Koefisien reduksi kecepatan Kwon C_U (pita C_B) | `emission` | diimplementasikan | ⚠️ |
-| 7.4.6 | [`weather.kwon_form_coefficient`](#weather.kwon_form_coefficient) | Koefisien bentuk kapal Kwon C_Form (varian legacy) | `emission` | diimplementasikan | ⚠️ |
+| 7.4.6 | [`weather.kwon_form_coefficient`](#weather.kwon_form_coefficient) | Koefisien bentuk kapal Kwon (C_Form) | `emission` | diimplementasikan | ⚠️ |
 | 7.4.7 | [`weather.speed_loss_correction`](#weather.speed_loss_correction) | Koreksi kehilangan kecepatan akibat cuaca ke kecepatan air tenang | `emission` | diimplementasikan | ⚠️ |
 | 7.5.1 | [`fuel.second_formula_me`](#fuel.second_formula_me) | Bahan bakar mesin induk pada jalur Holtrop (MCR x SFOC x waktu) | `emission` | diimplementasikan | ⚠️ |
 | 7.5.2 | [`fuel.second_formula_ae`](#fuel.second_formula_ae) | Bahan bakar mesin bantu pada jalur Holtrop (tidak dikali durasi) | `emission` | diimplementasikan | ⚠️ |
 | 8.1 | [`emission.co2_conversion`](#emission.co2_conversion) | CO2 dari massa bahan bakar (faktor konversi Cf) | `emission` | diimplementasikan | ✓ |
-| 8.2 | [`cii.attained_accumulation`](#cii.attained_accumulation) | CII attained (legacy: akumulasi berjalan; v2: per tahun kalender) | `emission` | diimplementasikan | ✓ |
+| 8.2 | [`cii.attained_accumulation`](#cii.attained_accumulation) | CII attained per tahun kalender | `emission` | diimplementasikan | ✓ |
 | 8.3 | [`cii.reference_line`](#cii.reference_line) | Garis referensi CII a x Capacity^-c | `emission` | diimplementasikan | ✓ |
 | 8.4 | [`cii.reduction_factor_z`](#cii.reduction_factor_z) | Faktor reduksi tahunan Z | `emission` | diimplementasikan | ✓ |
 | 8.5 | [`cii.required`](#cii.required) | CII yang disyaratkan (required CII) | `emission` | diimplementasikan | ✓ |
@@ -164,11 +164,11 @@ Katalog: **122 metode** dan **164 referensi** (100 terverifikasi, 5 terverifikas
 | 10.7 | [`transhipment.weighted_score`](#transhipment.weighted_score) | Pemetaan prioritas ke bobot | `surveillance` | diimplementasikan | ⚠️ |
 | 10.8 | [`transhipment.accuracy`](#transhipment.accuracy) | Skor "akurasi" transhipment dan ambangnya | `surveillance` | diimplementasikan | ⚠️ |
 | 10.9 | [`transhipment.priority_distribution`](#transhipment.priority_distribution) | Prioritas rata-rata dan distribusi rendah/sedang/tinggi | `surveillance` | diimplementasikan | ⚠️ |
-| 10.10 | [`transhipment.fe_accuracy_display`](#transhipment.fe_accuracy_display) | Akurasi deteksi yang ditampilkan frontend (x 0,95) | — | tidak diimplementasikan di v2 | ⚠️ |
+| 10.10 | [`transhipment.fe_accuracy_display`](#transhipment.fe_accuracy_display) | Akurasi deteksi transhipment yang ditampilkan (x 0,95) | — | tidak diimplementasikan di v2 | ⚠️ |
 | 11.1 | [`anomaly.navstatus_mismatch`](#anomaly.navstatus_mismatch) | Anomali status navigasi (dilaporkan vs prediksi) | `surveillance` | diimplementasikan | ⚠️ |
-| 12.1 | [`dark.ais_gap`](#dark.ais_gap) | Kapal gelap / celah AIS (khusus v2) | `surveillance` | diimplementasikan | ⚠️ |
-| 13.1 | [`geo.geofence_enter`](#geo.geofence_enter) | Deteksi masuk zona (geofence), khusus v2 | `surveillance` | diimplementasikan | ✓ |
-| 14.1 | [`fishing.loitering`](#fishing.loitering) | Pola loitering penangkapan ikan, khusus v2 | `surveillance` | diimplementasikan | ⚠️ |
+| 12.1 | [`dark.ais_gap`](#dark.ais_gap) | Kapal gelap (celah AIS) | `surveillance` | diimplementasikan | ⚠️ |
+| 13.1 | [`geo.geofence_enter`](#geo.geofence_enter) | Deteksi masuk zona (geofence) | `surveillance` | diimplementasikan | ✓ |
+| 14.1 | [`fishing.loitering`](#fishing.loitering) | Pola loitering penangkapan ikan | `surveillance` | diimplementasikan | ⚠️ |
 | 14.2 | [`fishing.apprehensions_2015_2017`](#fishing.apprehensions_2015_2017) | Dataset historis penangkapan kapal illegal fishing 2015-2017 (ilegal.json) | `surveillance` | diimplementasikan | ⚠️ |
 | 14.3 | [`fishing.violation_log_2024`](#fishing.violation_log_2024) | Log inspeksi illegal fishing 2024, heatmap dan pencarian radius | — | tidak diimplementasikan di v2 | ⚠️ |
 | 15.1 | [`data.indonesia_coastline`](#data.indonesia_coastline) | indonesia.json ("garis pantai" = poligon Provinsi Jawa Timur) | `ais-pipeline` | diimplementasikan | ⚠️ |
@@ -399,9 +399,9 @@ $$
 **Catatan.** Legacy membaca data/indonesia.json dari disk pada setiap pesan; v2 memuat geometri sekali dan mengindeksnya (flatbush). Lubang poligon diabaikan dan posisi di darat mendapat jarak ke batas (bukan 0). Geometrinya hanya batas Provinsi Jawa Timur (data.indonesia_coastline), sehingga kapal di luar Jawa Timur selalu memenuhi syarat > 210 m. Jarak PostGIS (sferoid) akan sedikit berbeda dari turf 7.2.0: uji paritas perlu toleransi.
 
 <a id="geo.fe_marker_clustering"></a>
-#### 3.5 `geo.fe_marker_clustering` — Clustering penanda dan filter posisi basi di frontend
+#### 3.5 `geo.fe_marker_clustering` — Pengelompokan penanda kapal dan penyaringan posisi basi di peta
 
-*Frontend marker clustering and staleness filter*
+*Vessel marker clustering and stale-position filtering on the map*
 
 **Deskripsi.** Khusus tampilan: kapal dengan posisi terakhir lebih tua dari 12 jam disembunyikan, dan posisi yang lebih dekat dari jarak yang bergantung pada zoom digabung dengan pendekatan bumi datar tanpa cos(lintang); pusat cluster = rata-rata lintang/bujur.
 
@@ -585,9 +585,9 @@ $$
 **Catatan.** Pola 500 m zona terlarang + 1 250 m zona terbatas (= 1 750 m dari titik terluar) tertulis di PP 27/2021 Pasal 31(3) untuk bangunan dan instalasi di laut; Permen ESDM 32/2021 melarang kapal pihak ketiga membuang atau membongkar sauh di daerah terbatas, dan Ditjen Migas menyatakan kapal tidak boleh berlabuh jangkar dalam 1 750 m dari pipa, sesuai dengan aturan "hanya kapal berlabuh". Pasal yang dipakai tesis belum diketahui, dan aturan ini bergantung pada prediksi navstatus yang belum divalidasi. Klasifikasi murni sudah ada di contracts (src/domain/ews.ts#classifyEwsStatus); v2 memakai zona pipa dari layanan geo, bukan file. Kode 2/3 berbeda antara frontend (2 "Normal") dan backend (3 aman). Kapal yang menyeret jangkar (SOG >= 0,4 kn) atau melaporkan navstatus 1 tidak dinilai.
 
 <a id="ews.fe_buffer_polygons"></a>
-#### 5.2 `ews.fe_buffer_polygons` — Gambar buffer pipa 500 m / 1 750 m di frontend
+#### 5.2 `ews.fe_buffer_polygons` — Penggambaran buffer pipa 500 m / 1 750 m di peta
 
-*Frontend 500 m / 1,750 m pipeline buffer drawing*
+*Map drawing of the 500 m / 1,750 m pipeline buffers*
 
 **Deskripsi.** Khusus tampilan: titik pipe.json (31 titik) diurutkan menurut KP, bearing awal tiap segmen dihitung, lalu setiap verteks digeser tegak lurus (+/-90 derajat) sejauh D dengan rumus titik tujuan sferis (R = 6 378 137 m); poligon = offset kiri + offset kanan terbalik.
 
@@ -1560,9 +1560,9 @@ $$
 **Catatan.** Kwon (2008) mentabulasikan C_U per nilai C_B dan kondisi muatan (normal/loaded; rumus ballast terpisah untuk C_B >= 0,75); polinomial belum diverifikasi. Pemakaian pita (bukan interpolasi), pengabaian kondisi ballast dan Fn pada kecepatan teramati adalah pilihan legacy.
 
 <a id="weather.kwon_form_coefficient"></a>
-#### 7.4.6 `weather.kwon_form_coefficient` — Koefisien bentuk kapal Kwon C_Form (varian legacy)
+#### 7.4.6 `weather.kwon_form_coefficient` — Koefisien bentuk kapal Kwon (C_Form)
 
-*Kwon ship form coefficient C_Form (legacy variant)*
+*Kwon ship form coefficient (C_Form)*
 
 **Deskripsi.** Koefisien bentuk; kode membagi KEDUA suku dengan 2,2 Delta^(2/3) dengan Delta sebagai massa displasemen dalam ton.
 
@@ -1734,9 +1734,9 @@ $$
 **Catatan.** Tabel Cf MEPC.364(79) (pengganti MEPC.308(73) yang dirujuk G1). Bahan bakar sampel (Cc 0,8744, Cf 3,206) dan Cf LNG 2,75 cocok. Simpan Cf tabel, bukan turunan 44/12 x Cc (etana 2,927 vs 2,929). Cf biofuel 2,45 bukan nilai IMO (MEPC.1/Circ.905 mengaitkannya dengan intensitas WtW bersertifikat): perlu sitasi dari tesis. Seed fuels di fleet mencatat sumber (MEPC.364(79)).
 
 <a id="cii.attained_accumulation"></a>
-#### 8.2 `cii.attained_accumulation` — CII attained (legacy: akumulasi berjalan; v2: per tahun kalender)
+#### 8.2 `cii.attained_accumulation` — CII attained per tahun kalender
 
-*Attained CII (legacy: running accumulation; v2: per calendar year)*
+*Attained CII per calendar year*
 
 **Deskripsi.** Legacy menambahkan jarak dan bahan bakar segmen ke entri CII harian terakhir (total seumur hidup, tanpa reset tahunan) lalu menghitung CII attained. v2 menjumlahkan segmen per tahun kalender sesuai G1.
 
@@ -2702,9 +2702,9 @@ $$
 **Catatan.** Spesifik tesis. Jalur det.service yang lebih lama tidak menyimpan averagePriority/distribution: v2 menyelaraskan.
 
 <a id="transhipment.fe_accuracy_display"></a>
-#### 10.10 `transhipment.fe_accuracy_display` — Akurasi deteksi yang ditampilkan frontend (x 0,95)
+#### 10.10 `transhipment.fe_accuracy_display` — Akurasi deteksi transhipment yang ditampilkan (x 0,95)
 
-*Frontend displayed detection accuracy (x 0.95)*
+*Displayed transhipment detection accuracy (x 0.95)*
 
 **Deskripsi.** Menampilkan akurasi dikali 0,95 dengan pita warna; tampilan rute meminta +/- 6 jam di sekitar jendela deteksi (+/- 30 menit bila tidak ada).
 
@@ -2769,9 +2769,9 @@ Aturan baru v2 (bukan dari tesis). Pembanding: penonaktifan AIS yang disengaja m
 (2022) dan dataset celah GFW [[114]](#ref-welch-2022-unseen-fishing), [[112]](#ref-gfw-apis-events).
 
 <a id="dark.ais_gap"></a>
-#### 12.1 `dark.ais_gap` — Kapal gelap / celah AIS (khusus v2)
+#### 12.1 `dark.ais_gap` — Kapal gelap (celah AIS)
 
-*Dark vessel / AIS gap (v2 only)*
+*Dark vessel (AIS gap)*
 
 **Deskripsi.** Aturan v2: posisi terakhir lebih tua dari 30 menit sementara SOG terakhir > 1 kn dan > 5 km dari zona pelabuhan/labuh; selesai ketika kapal muncul kembali.
 
@@ -2806,9 +2806,9 @@ Aturan baru v2: masuk zona jenis restricted/mpa/custom dari registri zona layana
 [[49]](#ref-platform-spec-v1-1).
 
 <a id="geo.geofence_enter"></a>
-#### 13.1 `geo.geofence_enter` — Deteksi masuk zona (geofence), khusus v2
+#### 13.1 `geo.geofence_enter` — Deteksi masuk zona (geofence)
 
-*Zone entry (geofence) detection, v2 only*
+*Zone entry (geofence) detection*
 
 **Deskripsi.** Aturan v2 (tidak ada di MVP): event ketika kapal memasuki zona jenis restricted / mpa / custom dengan alertOnEnter.
 
@@ -2836,9 +2836,9 @@ Data historis penangkapan kapal berasal dari kegiatan pengawasan KKP/PSDKP
 wilayah WPPNRI menurut Permen KP 18/2014 [[34]](#ref-permen-kp-18-2014-wppnri).
 
 <a id="fishing.loitering"></a>
-#### 14.1 `fishing.loitering` — Pola loitering penangkapan ikan, khusus v2
+#### 14.1 `fishing.loitering` — Pola loitering penangkapan ikan
 
-*Fishing loitering pattern, v2 only*
+*Fishing loitering pattern*
 
 **Deskripsi.** Aturan v2: SOG 0,5-4 kn dengan perubahan haluan sering selama >= 30 menit di dalam zona fishing_ground atau restricted.
 
@@ -3290,7 +3290,7 @@ Metode yang masih bertanda perlu sitasi (dibangkitkan dari katalog):
 | [`weather.beaufort_number`](#weather.beaufort_number) | Bilangan Beaufort dari kecepatan angin dalam knot (maksimum 8) | Batas atas BN0..BN7 (0.6, 3, 6.4, 10.6, 15.5, 21, 26.9, 33.4); BN maksimum (8) | tesis / legacy |
 | [`weather.kwon_direction_coefficient`](#weather.kwon_direction_coefficient) | Koefisien reduksi arah cuaca Kwon C_beta | Batas sektor (30, 60, 150, 180); Laut samping (60-150) (0.9 - 0.06 (BN - 6)^2); Laut buritan (150-180) (0.4 - 0.03 (BN - 8)^2) | tesis / legacy |
 | [`weather.kwon_speed_coefficient`](#weather.kwon_speed_coefficient) | Koefisien reduksi kecepatan Kwon C_U (pita C_B) | Koefisien polinomial per pita C_B (as in the equation) | tesis / legacy |
-| [`weather.kwon_form_coefficient`](#weather.kwon_form_coefficient) | Koefisien bentuk kapal Kwon C_Form (varian legacy) | Pembagi (legacy) (2.2) | tesis / legacy |
+| [`weather.kwon_form_coefficient`](#weather.kwon_form_coefficient) | Koefisien bentuk kapal Kwon (C_Form) | Pembagi (legacy) (2.2) | tesis / legacy |
 | [`weather.speed_loss_correction`](#weather.speed_loss_correction) | Koreksi kehilangan kecepatan akibat cuaca ke kecepatan air tenang | aturan/metode (lihat catatan) | tesis / legacy |
 | [`fuel.second_formula_me`](#fuel.second_formula_me) | Bahan bakar mesin induk pada jalur Holtrop (MCR x SFOC x waktu) | aturan/metode (lihat catatan) | tesis / legacy |
 | [`fuel.second_formula_ae`](#fuel.second_formula_ae) | Bahan bakar mesin bantu pada jalur Holtrop (tidak dikali durasi) | Koefisien regresi AE (1.5103); Eksponen regresi AE (-0.064) | tesis / legacy |
@@ -3322,10 +3322,10 @@ Metode yang masih bertanda perlu sitasi (dibangkitkan dari katalog):
 | [`transhipment.weighted_score`](#transhipment.weighted_score) | Pemetaan prioritas ke bobot | Bobot maksimum (10) | tesis / legacy |
 | [`transhipment.accuracy`](#transhipment.accuracy) | Skor "akurasi" transhipment dan ambangnya | Bobot (0.7, 0.3); Ambang (70) | tesis / legacy |
 | [`transhipment.priority_distribution`](#transhipment.priority_distribution) | Prioritas rata-rata dan distribusi rendah/sedang/tinggi | Batas kategori (18, 6) | tesis / legacy |
-| [`transhipment.fe_accuracy_display`](#transhipment.fe_accuracy_display) | Akurasi deteksi yang ditampilkan frontend (x 0,95) | Faktor tampilan (0.95); Bantalan rute (6) | tesis / legacy |
+| [`transhipment.fe_accuracy_display`](#transhipment.fe_accuracy_display) | Akurasi deteksi transhipment yang ditampilkan (x 0,95) | Faktor tampilan (0.95); Bantalan rute (6) | tesis / legacy |
 | [`anomaly.navstatus_mismatch`](#anomaly.navstatus_mismatch) | Anomali status navigasi (dilaporkan vs prediksi) | Persistensi v2 (ANOMALY_MIN_POSITIONS) (3) | tesis / legacy |
-| [`dark.ais_gap`](#dark.ais_gap) | Kapal gelap / celah AIS (khusus v2) | Celah minimum (DARK_GAP_MIN) (30); SOG terakhir minimum (1); Jarak dari pelabuhan/labuh (5) | default desain v2 |
-| [`fishing.loitering`](#fishing.loitering) | Pola loitering penangkapan ikan, khusus v2 | Pita kecepatan (0.5-4); Durasi minimum (30); Laju perubahan haluan minimum (undefined (to be specified)) | default desain v2 |
+| [`dark.ais_gap`](#dark.ais_gap) | Kapal gelap (celah AIS) | Celah minimum (DARK_GAP_MIN) (30); SOG terakhir minimum (1); Jarak dari pelabuhan/labuh (5) | default desain v2 |
+| [`fishing.loitering`](#fishing.loitering) | Pola loitering penangkapan ikan | Pita kecepatan (0.5-4); Durasi minimum (30); Laju perubahan haluan minimum (undefined (to be specified)) | default desain v2 |
 | [`fishing.apprehensions_2015_2017`](#fishing.apprehensions_2015_2017) | Dataset historis penangkapan kapal illegal fishing 2015-2017 (ilegal.json) | aturan/metode (lihat catatan) | tesis / legacy |
 | [`fishing.violation_log_2024`](#fishing.violation_log_2024) | Log inspeksi illegal fishing 2024, heatmap dan pencarian radius | aturan/metode (lihat catatan) | tesis / legacy |
 | [`data.indonesia_coastline`](#data.indonesia_coastline) | indonesia.json ("garis pantai" = poligon Provinsi Jawa Timur) | aturan/metode (lihat catatan) | tesis / legacy |
@@ -3859,7 +3859,7 @@ $$
 
 ## 21. Keamanan (auth): metode katalog 2026-11-27
 
-> Tag `@method` untuk 12 metode `security.*` milik `auth` masih menunggu: tag itu masuk bersama pembaruan auth ke contracts 0.4.1 / nest 0.3.1 (daftarnya di `packages/nest/UPGRADING.md`, bagian "0.3.0 -> 0.3.1"). Sampai saat itu `references:verify` melaporkan tepat 12 masalah `missing_tag` di auth.
+> Sejak auth 0.2.1 (contracts 0.4.1 / nest 0.3.1) ke-12 metode `security.*` milik `auth` bertag `@method` di simbolnya dan `GET /api/v2/auth/methodology` mencantumkan 13 metode `security` (12 itu ditambah `security.api_key_hashing` dari paket contracts, yang diterapkan auth); `references:verify` tidak melaporkan masalah. *Since auth 0.2.1 the 12 `security.*` methods carry their `@method` tags and auth lists all 13 `security` methods.*
 
 Aturan keamanan layanan `auth` (dan definisi hash kunci API di paket contracts) yang diusulkan auth 0.2.0 untuk domain `security`, dengan sumber standar (RFC, NIST, OWASP) yang diperiksa pada 2026-11-27 melalui kutipan mesin pencari (situs rfc-editor.org dan datatracker.ietf.org tidak dapat dibuka dari sesi riset; lihat catatan tiap referensi). Ambang yang merupakan default desain v2 bertanda ⚠️; keputusannya milik pemilik keamanan, bukan penulis tesis. Penyimpangan yang perlu diputuskan: kebijakan kata sandi (`security.password_policy`) memakai minimum 10 karakter dengan aturan komposisi, sedangkan NIST SP 800-63B-4 meminta minimal 15 karakter untuk kata sandi sebagai satu-satunya faktor dan melarang aturan komposisi.
 

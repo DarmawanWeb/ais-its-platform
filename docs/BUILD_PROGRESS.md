@@ -28,7 +28,47 @@ tahap selesai supaya pekerjaan bisa dilanjutkan kapan saja, termasuk dari sesi b
 | 5b | Hardening platform: 45 laporan masalah kit/contracts dari 9 service → triage → perbaikan (nats, contracts, analytics, core) → rilis `ais-its-contracts` 0.4.0 + `ais-its-nest` 0.3.0 + template | ✅ 43 item diterima dan dikerjakan; contracts 0.4.0 + nest 0.3.0 dirilis (435 + 247 unit, 132 integration test), `UPGRADING.md`, template + spec 1.1.2 + gateway diperbarui; ter-push (kit `d426ff2`, pusat `ddbc50c`) |
 | 5c | Upgrade 9 service ke kit baru: hapus workaround lokal, event resolusi alert, celah API dari web | ✅ safety ✅ 0.2.0 (`dda0d2c`), geo ✅ 0.2.0 (`f7102d0`), surveillance ✅ 0.2.0 (`c35e7b8`), ais-pipeline ✅ 0.2.0 (`508b1c0`), telemetry ✅ 0.2.0 (`2cf2d33`), emission ✅ 0.2.0, notification ✅ 0.2.0 (`ed51b1a`), fleet ✅ 0.2.0 (`afda5e5`); auth ✅ 0.2.0 (`065e9f5`). Celah API susulan putaran 1 ✅: safety `GET /safety/stats` (`026b681`), telemetry koneksi perangkat + nama kapal + status koneksi (`81603c1`) |
 | 5d | Migrator MongoDB → v2 (`tools/mongo-migrator`, plan/run/verify/report, idempoten) | ✅ selesai: ledger fingerprint (edit di v2 tidak ditimpa), lock, retry penolakan sisi target; 14 temuan review diperbaiki; 191 unit test + 16 integration test; runbook `docs/migration/MONGO_TO_V2.md` |
-| 6 | Integrasi, E2E seluruh stack, dokumentasi, push semua repo | 🔄 berjalan sejak 2026-11-29 12:10 UTC: `wf_1dbab338-745` (`integration-workflow.js`, args `scratchpad/stage6-args.json`). Sync web ✅ 13:49 (snapshot `wip/platform-v2-features` `8983573`; 2 e2e flaky juga gagal di HEAD lama: audit log, draws a point zone); Workspace ✅ 15:14 (submodule, pnpm workspace, turbo, stack mode); E2E API ✅ 16:06 (101 tes, bug safety + ais-pipeline diperbaiki; snapshot `wip/v0.2.0`, `wip/platform-v2-central` `fd051bd`); E2E UI ✅ 17:42 (Playwright 20 tes browser di stack asli, 2 bug web diperbaiki); Review ✅ 18:00 (14 temuan: 8 konsistensi, 6 keamanan); Docs ✅ 18:24; Fix core-services 🔄 18:00, Fix detection 🔄 18:24, Fix platform menunggu; snapshot `wip/platform-v2-features` `dd375ab`, `wip/platform-v2-central` `3232102` |
+| 6 | Integrasi, E2E seluruh stack, dokumentasi, push semua repo | ✅ verifikasi akhir selesai 2026-11-29 21:00 UTC (`wf_1dbab338-745`, `integration-workflow.js`); semua repo di-commit dan di-push 2026-11-29 21:20 UTC: kit `fcda797`, web `456f68d`, legacy/be `578f499`, service 0.2.1 auth `4dd7a8f`, ais-pipeline `b8ddc39`, fleet `e01edb4`, telemetry `e0017d7`, emission `3337a64`, geo `4872fd9`, safety `8c007e4`, surveillance `3798c7d`, notification `656c43e`; gitlink submodule repo pusat ikut diperbarui. Sync web ✅ 13:49; Workspace ✅ 15:14 (submodule, pnpm workspace, turbo, mode stack); E2E API ✅ 16:06 (101 tes); E2E UI ✅ 17:42 (Playwright di stack asli); Review ✅ 18:00 (14 temuan); Docs ✅ 18:24 (README, ARCHITECTURE, ADR, RUNBOOK, CHANGELOG, katalog API/EVENTS); Fix core-services ✅, Fix detection ✅ (9 service 0.2.1, kit 0.3.1); Fix platform ✅ (contracts 0.4.2 + nest 0.3.2: autentikasi NATS, field resolusi `RealtimeAlert`; Helm, hardening compose, LICENSE). Verifikasi akhir ✅: 9 service pindah ke contracts ^0.4.2 / nest ^0.3.2 (lockfile standalone, `NATS_*`, digest image, LICENSE; notification mengisi field resolusi realtime, emission mewajibkan `report:read` untuk laporan DCS); build/typecheck/lint/test/openapi:check/format:check seluruh root hijau; stack baru (volume dihapus, image dibangun ulang): E2E lengkap (101 API + 26 Playwright) hijau dua kali berturut-turut setelah perbaikan flake skenario 7; clone baru + `pnpm bootstrap` + `pnpm build` tanpa token registry |
+
+## Status akhir (2026-11-29)
+
+**Yang berjalan.** Platform v2 lengkap: 9 service backend (auth, ais-pipeline = ingestor + processor, fleet, telemetry,
+emission, geo, safety, surveillance, notification; semua 0.2.1 di atas `@darmawanweb/ais-its-contracts` 0.4.2 dan
+`@darmawanweb/ais-its-nest` 0.3.2), web app v2 (`apps/web`, branch `feat/platform-v2`), gateway Traefik, infrastruktur
+compose (PostgreSQL/TimescaleDB/PostGIS, NATS JetStream + MQTT, Valkey, S3, Mailpit, Grafana/OTel), chart Helm
+`ais-its-platform`, migrator MongoDB → v2 (`tools/mongo-migrator`) dan API MVP (`legacy/be`, profil `legacy`).
+Verifikasi akhir: build, typecheck, lint, unit test, `openapi:check` dan `format:check` seluruh workspace hijau; setiap
+service lulus pemeriksaan repositorinya sendiri dengan lockfile standalone; E2E lengkap di stack baru (101 skenario API +
+26 tes Playwright gateway/UI) hijau dua kali; clone baru dari checkout lokal bisa `pnpm bootstrap` dan `pnpm build`
+tanpa token registry.
+
+**Cara menjalankan.**
+1. `pnpm bootstrap` (submodule, `pnpm install` di root, build paket bersama, salin `.env`).
+2. Mode dev: `pnpm infra:up` lalu `pnpm dev`; buka http://localhost:8000 (`admin@ais-its.local` / `ChangeMe123!`, dev).
+3. Mode stack: `pnpm stack:up` (di balik proxy: `AISITS_BUILD_CA=… AISITS_BUILD_NETWORK=host`), `pnpm stack:up -- --e2e`
+   untuk suite E2E lalu `pnpm e2e`; `pnpm stack:down` (`-- --volumes` menghapus data).
+4. Pemeriksaan: `pnpm build | typecheck | lint | test | openapi:check | docs:catalogs:check`.
+
+**Masalah yang diketahui.**
+- Kit 0.3.2 hanya memberi peringatan bila NATS produksi tanpa kredensial (minor berikutnya menolak); chart Helm sudah
+  menolak render produksi tanpa `global.natsAuth`.
+- typescript-eslint 8.74 belum diadopsi telemetry, safety dan surveillance (override `typescript-eslint: 8.73.0` di
+  `pnpm-workspace.yaml` root tetap ada sampai itu dikerjakan).
+- `legacy/be` (API MVP): dependensi produksi punya 69 advisori high dan 4 critical; daftar perbaikannya ada di laporan
+  tahap 6 (di luar lingkup v2).
+- Token akses yang sesinya sudah berakhir ditolak oleh auth dan gateway (forwardAuth); service lain memverifikasi token
+  secara stateless, jadi di sana token berlaku sampai `ACCESS_TOKEN_TTL` (15 menit).
+- Detektor tabrakan (safety) menua pasangan pada jam event global: laporan yang tertinggal lebih dari
+  `COLLISION_MAX_AGE_S` (120 s) dari laporan terbaru (mis. feed satelit yang terlambat) bisa memecah satu pertemuan
+  menjadi beberapa encounter.
+- `helm-check.sh` dry-run sisi server (k3s) tidak dijalankan di VM ini (unduhan CRD dari GitHub diblokir); `helm lint`
+  dan `helm template` dengan semua file values sudah.
+- Tag `v2.0.0` (tautan compare di CHANGELOG) dan tag rilis repo lain dibuat koordinator saat rilis.
+- Verifikasi berjalan di Node 22 (spesifikasi menargetkan Node 24; image Docker memakai Node 24).
+
+*English summary: the whole v2 platform builds, passes every workspace and per-repository check, passes the complete
+end-to-end suite twice on a fresh stack and bootstraps from a fresh clone without a registry token. Start with `pnpm
+bootstrap`, then `pnpm infra:up` + `pnpm dev` or `pnpm stack:up`; known issues are listed above.*
 
 ## Workflow aktif (sesi ini)
 Resume bila terpotong limit: `Workflow({scriptPath: "<scratchpad>/<script>", resumeFromRunId: "<run id>"})`.

@@ -44,11 +44,33 @@ rollout strategies and disruption budgets: [Replicas and rollouts](#replicas-and
   snapshots of large geofences reach about 1.5 MB. Exclusive consumers need 2.11 (pinned client).
 - `TRUSTED_PROXIES` in `global.env` set to the gateway Pods' address range only (spec §4); the
   default trusts every private network and logs a warning at boot.
+- `telemetry.env.TELEMETRY_MQTT_URL`: the public MQTT endpoint devices connect to (e.g.
+  `mqtts://mqtt.ais-its.example.com:8883`; `values.yaml` and `values-prod.yaml` set the example
+  host) and `TELEMETRY_MQTT_AUTH` (`password`: one broker user per device). Without it
+  `GET /telemetry/devices/:id/connection` tells administrators `mqtt://localhost:1883` and the
+  service logs a warning at boot (telemetry README, Configuration).
+- **NATS accounts** (the production shape of [`../nats/nats.conf`](../nats/nats.conf)): one NATS
+  user per service, its credentials in the service's Secret (`NATS_USER` + `NATS_PASSWORD`, or
+  `NATS_TOKEN`, `NATS_CREDS_FILE` with the `.creds` file mounted, or `NATS_NKEY_SEED`; services on
+  kit ≥ 0.3.2), and `global.natsAuth: secret` (set in `values-prod.yaml`). With
+  `NODE_ENV=production` the render fails unless `global.natsAuth` is `secret`, or `none` together
+  with `global.env.NATS_ALLOW_ANONYMOUS: "true"` for a bus that is protected otherwise (network
+  policy, mesh mTLS; `values-dev.yaml`). Without credentials anyone who reaches the bus can read
+  tenant data (e.g. password-reset links on `notify.email.v1`) and forge events. `tls://` URLs
+  with a private CA: `NATS_TLS_CA_FILE` and the bundle mounted (`extraVolumes`). Images built on
+  kit < 0.3.2 ignore these variables and cannot connect to a bus that requires them: check
+  `pnpm why @darmawanweb/ais-its-nest` of each service release before switching the bus to accounts
+  (the startup line of 0.3.2 names the method, e.g. `Connected to NATS nats:4222 as a user
+  (password)`).
+- **Valkey ACL user and TLS**: `REDIS_URL` (`rediss://<user>:<password>@valkey:6380`) in the shared
+  Secret. `values-prod.yaml` drops the credential-free default from the ConfigMaps (an empty value
+  is not rendered); the Secret, applied after the ConfigMap (`envFrom`), would win anyway.
 - In production, the Secrets referenced by `existingSecret` (never put secrets in values files):
 
 | Secret | Keys |
 |---|---|
-| `ais-its-shared` | `INTERNAL_TOKEN` |
+| `ais-its-shared` | `INTERNAL_TOKEN`, `REDIS_URL` (`rediss://user:password@…`) |
+| every service Secret below (`global.natsAuth: secret`) | also `NATS_USER` + `NATS_PASSWORD` of that service's NATS user (or `NATS_TOKEN`, `NATS_CREDS_FILE`, `NATS_NKEY_SEED`) |
 | `ais-its-auth` | `DATABASE_URL`, `KEY_ENCRYPTION_SECRET`, `BOOTSTRAP_ADMIN_PASSWORD` |
 | `ais-its-fleet` | `DATABASE_URL`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
 | `ais-its-ais-ingestor` | `AIS_UPSTREAM_TOKEN` |

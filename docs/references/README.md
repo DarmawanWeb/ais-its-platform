@@ -48,10 +48,10 @@ exist under `services/<service>/` (or the contracts package for `contracts`) and
 `@method <id>` tag, every tag in the services names a catalogued method, a tagged method is not left
 `planned` / `not_implemented`, and every implemented method has an owner.
 
-Pending code tags (2026-11-29): the 12 `security.*` methods owned by `auth` are `implemented` in auth
-0.2.0, but their `@method` TSDoc tags land with auth's pickup of contracts 0.4.1 / nest 0.3.1 (the exact
-list is in `packages/nest/UPGRADING.md`, "0.3.0 -> 0.3.1", auth). Until then `references:verify` over
-the services reports exactly those 12 `missing_tag` problems; no catalog change is needed afterwards.
+Code tags of the `security` methods: since auth 0.2.1 (contracts 0.4.1 / nest 0.3.1) the 12
+`security.*` methods owned by `auth` carry their `@method` TSDoc tags, `GET /api/v2/auth/methodology`
+lists all 13 `security` methods (with `security.api_key_hashing` of the contracts package) and
+`references:verify` over the services reports no problem.
 
 ## `references.json`
 

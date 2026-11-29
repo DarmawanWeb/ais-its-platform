@@ -27,13 +27,13 @@
     "clean": "node -e \"for (const p of ['dist', 'coverage']) require('node:fs').rmSync(p, { recursive: true, force: true })\""
   },
   "dependencies": {
-    "@darmawanweb/ais-its-contracts": "^0.3.0",
+    "@darmawanweb/ais-its-contracts": "^0.4.1",
     "mongodb": "^7.9.1",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@darmawanweb/ais-its-nest": "^0.2.0",
+    "@darmawanweb/ais-its-nest": "^0.3.1",
     "@eslint/js": "^9.39.5",
     "@nestjs/testing": "^12.6.0",
     "@types/node": "^24.19.2",

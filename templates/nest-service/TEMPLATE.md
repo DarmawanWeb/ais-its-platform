@@ -216,10 +216,11 @@ The generator prints these steps; they are the definition of done for a new serv
 
   ```bash
   DOCKER_BUILDKIT=1 docker build --network host --secret id=npmrc,src=$HOME/.npmrc \
-    --secret id=ca,src=/root/.ccr/ca-bundle.crt -t <service>:check .
+    --secret id=ca,src=/path/to/ca-bundle.crt -t <service>:check .
   ```
 
-  (the `ca` secret is needed only behind a TLS-intercepting proxy, as on the build VM).
+  (the `ca` secret — the CA bundle of a TLS-intercepting proxy — is needed only behind such a
+  proxy; leave it out otherwise).
 
 - Format TypeScript, JSON and YAML of the template with Prettier (directives are comments, so the
   formatted union of all variants renders to formatted variants); do not run Prettier on the

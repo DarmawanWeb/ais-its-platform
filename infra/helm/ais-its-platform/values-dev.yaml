@@ -16,7 +16,9 @@
 global:
   imageTag: main                         # images pushed by CI from the main branch
   existingSecret: ""
+  natsAuth: none                         # dev NATS without accounts (infra/nats/nats.conf)
   env:
+    NATS_ALLOW_ANONYMOUS: "true"
     LOG_LEVEL: debug
     CORS_ORIGINS: http://ais-its.localtest.me
     PUBLIC_BASE_URL: http://ais-its.localtest.me
@@ -67,6 +69,9 @@ ais-processor:
 
 telemetry:
   <<: *small
+  env:
+    TELEMETRY_MQTT_URL: mqtt://ais-its.localtest.me:1883   # dev broker, no TLS
+    TELEMETRY_MQTT_AUTH: none
   existingSecret: ""
   secretEnv:
     DATABASE_URL: postgres://telemetry_svc:telemetry_svc@postgres:5432/aisits

@@ -1,0 +1,48 @@
+[submodule "packages/ais-its-contracts"]
+	path = packages/ais-its-contracts
+	url = ../ais-its-contracts.git
+	branch = main
+[submodule "services/auth"]
+	path = services/auth
+	url = ../ais-its-auth-service.git
+	branch = main
+[submodule "services/ais-pipeline"]
+	path = services/ais-pipeline
+	url = ../ais-its-pipeline.git
+	branch = main
+[submodule "services/fleet"]
+	path = services/fleet
+	url = ../ais-its-fleet-service.git
+	branch = main
+[submodule "services/telemetry"]
+	path = services/telemetry
+	url = ../ais-its-telemetry-service.git
+	branch = main
+[submodule "services/emission"]
+	path = services/emission
+	url = ../ais-its-emission-service.git
+	branch = main
+[submodule "services/geo"]
+	path = services/geo
+	url = ../ais-its-geo-service.git
+	branch = main
+[submodule "services/safety"]
+	path = services/safety
+	url = ../ais-its-safety-service.git
+	branch = main
+[submodule "services/surveillance"]
+	path = services/surveillance
+	url = ../ais-its-surveillance-service.git
+	branch = main
+[submodule "services/notification"]
+	path = services/notification
+	url = ../ais-its-notification-service.git
+	branch = main
+[submodule "apps/web"]
+	path = apps/web
+	url = ../ais-its-web.git
+	branch = feat/platform-v2
+[submodule "legacy/be"]
+	path = legacy/be
+	url = ../ais-its-mvp-api.git
+	branch = fix/phase-0-hardening

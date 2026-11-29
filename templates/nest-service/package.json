@@ -35,8 +35,8 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@darmawanweb/ais-its-contracts": "^0.4.1",
-    "@darmawanweb/ais-its-nest": "^0.3.1",
+    "@darmawanweb/ais-its-contracts": "^0.4.2",
+    "@darmawanweb/ais-its-nest": "^0.3.2",
     "@nestjs/common": "^12.5.1",
     "@nestjs/core": "^12.5.1",
     "@nestjs/platform-fastify": "^12.5.1",

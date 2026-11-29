@@ -1,0 +1,358 @@
+# =============================================================================
+# AIS Maritime Intelligence — STACK MODE overlay (docs/PLATFORM_SPEC.md §16)
+# =============================================================================
+# Every platform process and the web app in containers, on top of the
+# infrastructure of docker-compose.yml (same project "aisits", same network):
+#
+#   pnpm stack:up        # = node scripts/stack.mjs up: build, start, wait, seed
+#   pnpm stack:down      # stop and remove the containers, keep the data
+#
+# or by hand:
+#   C="docker compose -f infra/compose/docker-compose.yml -f infra/compose/docker-compose.stack.yml"
+#   $C up -d --build --wait
+#
+# Images are built from the pnpm workspace with infra/docker/Dockerfile (no
+# registry token). The gateway routes to the containers (upstreams "stack"),
+# and the web image (nginx :8080) serves the SPA behind it on
+# http://localhost:8000/. Every ${VAR:-default} is a DEVELOPMENT value (spec
+# §4) documented in .env.example; never use them anywhere else.
+#
+# Build behind a TLS-intercepting proxy (see infra/README.md):
+#   AISITS_BUILD_CA=/path/to/ca-bundle.crt AISITS_BUILD_NETWORK=host pnpm stack:up
+# =============================================================================
+
+x-build: &build
+  context: ../..
+  dockerfile: infra/docker/Dockerfile
+  target: service
+  network: ${AISITS_BUILD_NETWORK:-default}
+  secrets: [ca]
+
+x-platform: &platform
+  restart: unless-stopped
+  networks: [aisits]
+  # As the Helm Pods (infra/helm/ais-its-service securityContext): read-only root
+  # filesystem with a writable /tmp, no capabilities, no privilege escalation;
+  # the images already run as USER node (uid 1000).
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  depends_on: &platform-deps
+    postgres: { condition: service_healthy }
+    nats: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+  stop_grace_period: 35s               # services drain for up to SHUTDOWN_TIMEOUT_MS (30 s)
+
+# Common configuration of every service (spec §4), container hostnames of §3.
+x-env: &env
+  NODE_ENV: development
+  LOG_LEVEL: ${STACK_LOG_LEVEL:-info}
+  LOG_PRETTY: "false"                  # JSON logs (pino-pretty is a dev dependency)
+  HOST: 0.0.0.0
+  DB_MIGRATE_ON_BOOT: "true"           # every service applies its migrations at start-up
+  DATABASE_POOL_MAX: ${STACK_DATABASE_POOL_MAX:-5}
+  NATS_URL: nats://nats:4222
+  REDIS_URL: redis://valkey:6379
+  AUTH_JWKS_URL: http://auth:3001/.well-known/jwks.json
+  AUTH_INTERNAL_URL: http://auth:3001
+  AUTH_ISSUER: ais-its-auth
+  AUTH_AUDIENCE: ais-its-api
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8000}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+
+# Readiness (database, NATS incl. consumers, Valkey): "healthy" = serving.
+x-ready: &ready
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 90s
+  start_interval: 3s
+
+services:
+  # ---------------------------------------------------------------------------
+  # auth :3001 — creates the signing key and, on an empty database, the
+  # platform admin BOOTSTRAP_ADMIN_EMAIL / BOOTSTRAP_ADMIN_PASSWORD (auth README).
+  # ---------------------------------------------------------------------------
+  auth:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/auth } }
+    image: aisits/auth:stack
+    container_name: aisits-auth
+    environment:
+      <<: *env
+      SERVICE_NAME: auth
+      PORT: "3001"
+      DATABASE_URL: postgres://auth_svc:${AUTH_SVC_PASSWORD:-auth_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: auth
+      KEY_ENCRYPTION_SECRET: ${AUTH_KEY_ENCRYPTION_SECRET:-dev-key-encryption-secret-change-me-0123456789}
+      COOKIE_SECURE: "false"
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@ais-its.local}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-ChangeMe123!}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-DemoPass2026}
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3001:3001"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/health/ready"] }
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  # ---------------------------------------------------------------------------
+  # fleet :3002 — vessel photos in the S3 bucket of the infrastructure
+  # ---------------------------------------------------------------------------
+  fleet:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/fleet } }
+    image: aisits/fleet:stack
+    container_name: aisits-fleet
+    depends_on:
+      <<: *platform-deps
+      s3: { condition: service_healthy }
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: fleet
+      PORT: "3002"
+      DATABASE_URL: postgres://fleet_svc:${FLEET_SVC_PASSWORD:-fleet_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: fleet
+      S3_ENDPOINT: http://s3:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}   # presigned URLs for browsers
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-aisits-dev}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-aisits-dev-secret}
+      S3_BUCKET_PHOTOS: vessel-photos
+      S3_FORCE_PATH_STYLE: "true"
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3002:3002"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3002/health/ready"] }
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  # ---------------------------------------------------------------------------
+  # ais-pipeline: one image, two processes (services/ais-pipeline README)
+  # ---------------------------------------------------------------------------
+  ais-ingestor:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/ais-pipeline } }
+    image: aisits/ais-pipeline:stack
+    container_name: aisits-ais-ingestor
+    command: ["node", "dist/apps/ingestor/main.js"]
+    depends_on:
+      <<: *platform-deps
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: ais-ingestor
+      PORT: "3003"
+      DATABASE_URL: postgres://ais_svc:${AIS_SVC_PASSWORD:-ais_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: ais
+      AIS_PRIMARY_URL: ${AIS_PRIMARY_URL:-}        # empty = upstream off; push with an API key instead
+      AIS_BATAM_URL: ${AIS_BATAM_URL:-}
+      AIS_UPSTREAM_TOKEN: ${AIS_UPSTREAM_TOKEN:-}
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3003:3003"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3003/health/ready"] }
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  ais-processor:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/ais-pipeline } }
+    image: aisits/ais-pipeline:stack
+    container_name: aisits-ais-processor
+    command: ["node", "dist/apps/processor/main.js"]
+    depends_on:
+      <<: *platform-deps
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: ais-processor
+      PORT: "3004"
+      DATABASE_URL: postgres://ais_svc:${AIS_SVC_PASSWORD:-ais_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: ais
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3004:3004"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3004/health/ready"] }
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  # ---------------------------------------------------------------------------
+  # telemetry :3005 — MQTT devices through the NATS MQTT gateway
+  # ---------------------------------------------------------------------------
+  telemetry:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/telemetry } }
+    image: aisits/telemetry:stack
+    container_name: aisits-telemetry
+    depends_on:
+      <<: *platform-deps
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: telemetry
+      PORT: "3005"
+      DATABASE_URL: postgres://telemetry_svc:${TELEMETRY_SVC_PASSWORD:-telemetry_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: telemetry
+      TELEMETRY_MQTT_URL: mqtt://nats:1883
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3005:3005"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3005/health/ready"] }
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  # ---------------------------------------------------------------------------
+  # emission :3006 — CII + SEEMP (reduction factors come with its migrations)
+  # ---------------------------------------------------------------------------
+  emission:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/emission } }
+    image: aisits/emission:stack
+    container_name: aisits-emission
+    depends_on:
+      <<: *platform-deps
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: emission
+      PORT: "3006"
+      DATABASE_URL: postgres://emission_svc:${EMISSION_SVC_PASSWORD:-emission_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: emission
+      WEATHER_ENABLED: ${EMISSION_WEATHER_ENABLED:-true}   # false without internet (Open-Meteo)
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3006:3006"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3006/health/ready"] }
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  # ---------------------------------------------------------------------------
+  # surveillance :3007 — illegal-activity detectors
+  # ---------------------------------------------------------------------------
+  surveillance:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/surveillance } }
+    image: aisits/surveillance:stack
+    container_name: aisits-surveillance
+    depends_on:
+      <<: *platform-deps
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: surveillance
+      PORT: "3007"
+      DATABASE_URL: postgres://surveillance_svc:${SURVEILLANCE_SVC_PASSWORD:-surveillance_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: surveillance
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3007:3007"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3007/health/ready"] }
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  # ---------------------------------------------------------------------------
+  # notification :3008 — alerts, e-mail (Mailpit), realtime /ws
+  # ---------------------------------------------------------------------------
+  notification:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/notification } }
+    image: aisits/notification:stack
+    container_name: aisits-notification
+    depends_on:
+      <<: *platform-deps
+      mailpit: { condition: service_healthy }
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: notification
+      PORT: "3008"
+      DATABASE_URL: postgres://notify_svc:${NOTIFY_SVC_PASSWORD:-notify_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: notify
+      SMTP_URL: smtp://mailpit:1025
+      SMTP_FROM: AIS Maritime Intelligence <no-reply@ais-its.local>
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3008:3008"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3008/health/ready"] }
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  # ---------------------------------------------------------------------------
+  # geo :3009 — zones / geofences (seeded with `pnpm stack:seed`)
+  # ---------------------------------------------------------------------------
+  geo:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/geo } }
+    image: aisits/geo:stack
+    container_name: aisits-geo
+    depends_on:
+      <<: *platform-deps
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: geo
+      PORT: "3009"
+      DATABASE_URL: postgres://geo_svc:${GEO_SVC_PASSWORD:-geo_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: geo
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3009:3009"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3009/health/ready"] }
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  # ---------------------------------------------------------------------------
+  # safety :3011 — navigational safety detectors (EWS, collision)
+  # ---------------------------------------------------------------------------
+  safety:
+    <<: *platform
+    build: { <<: *build, args: { SERVICE_DIR: services/safety } }
+    image: aisits/safety:stack
+    container_name: aisits-safety
+    depends_on:
+      <<: *platform-deps
+      auth: { condition: service_healthy }
+    environment:
+      <<: *env
+      SERVICE_NAME: safety
+      PORT: "3011"
+      DATABASE_URL: postgres://safety_svc:${SAFETY_SVC_PASSWORD:-safety_svc}@postgres:5432/aisits
+      DATABASE_SCHEMA: safety
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:3011:3011"]
+    healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3011/health/ready"] }
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  # ---------------------------------------------------------------------------
+  # web — the SPA on nginx :8080, reached through the gateway only
+  # ---------------------------------------------------------------------------
+  web:
+    restart: unless-stopped
+    networks: [aisits]
+    # nginx (uid 101) with a read-only root: its temp/pid files and the runtime
+    # configuration (/etc/nginx/runtime: config.js, csp.conf) are written to tmpfs.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx:uid=101,gid=101
+      - /var/run:uid=101,gid=101
+      - /etc/nginx/runtime:uid=101,gid=101
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    build: { <<: *build, target: web }
+    image: aisits/web:stack
+    container_name: aisits-web
+    environment:
+      # Runtime configuration (apps/web/docker/40-runtime-config.sh); empty = the
+      # image's defaults (same-origin API and realtime through the gateway).
+      VITE_MAP_STYLE_URL: ${WEB_MAP_STYLE_URL:-}
+      VITE_MAP_OSM_TILES_URL: ${WEB_MAP_OSM_TILES_URL:-}
+      VITE_DEFAULT_LOCALE: ${WEB_DEFAULT_LOCALE:-}
+      VITE_APP_ENV: development
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+      start_interval: 1s
+    deploy: { resources: { limits: { memory: 64m } } }
+
+  # --- infrastructure services that change in stack mode -----------------------
+  gateway:
+    environment:
+      AISITS_GATEWAY_UPSTREAMS: stack   # routes to the containers above (traefik/dynamic/routes.yml)
+
+  observability:
+    environment:
+      # Scrape the containers instead of host.docker.internal (dev mode).
+      OTELCOL_EXTRA_ARGS: "--config=file:/otel-lgtm/aisits/otelcol-aisits.stack.yaml"
+
+# Optional CA bundle of a TLS-intercepting proxy for the image builds (BuildKit
+# secret "ca"; an empty file means none).
+secrets:
+  ca:
+    file: ${AISITS_BUILD_CA:-/dev/null}

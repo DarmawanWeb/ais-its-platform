@@ -64,7 +64,7 @@ Berkas data bawaan MVP (bukan MongoDB) sudah dimiliki layanan v2 dan **tidak** d
 
 ## 3. Pra-pemeriksaan
 
-1. Versi: Node.js 24, pnpm 10.28.0. Di `tools/mongo-migrator`: `pnpm install && pnpm build`.
+1. Versi: Node.js 24, pnpm 10.28.0. Di root repositori: `pnpm bootstrap`, lalu `pnpm --filter @darmawanweb/ais-its-mongo-migrator build` (workspace, tanpa token registry).
 2. Layanan v2 sehat (`GET /health/ready` = 200): auth, fleet, emission, ais-processor (dan
    ingestor), telemetry, surveillance, safety, notification. Consumer FLEET berjalan (emission dan
    telemetry mengenal kapal hasil migrasi dari stream FLEET).

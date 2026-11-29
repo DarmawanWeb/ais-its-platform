@@ -1,0 +1,59 @@
+# =============================================================================
+# AIS Maritime Intelligence — E2E overlay of STACK MODE (docs/PLATFORM_SPEC.md §16)
+# =============================================================================
+# Shorter detector windows and a reachable webhook receiver for the end-to-end
+# suite of the central repository (e2e/, `pnpm e2e`), on top of
+# docker-compose.yml + docker-compose.stack.yml:
+#
+#   pnpm stack:up -- --e2e          # = node scripts/stack.mjs up --e2e
+#   AISITS_STACK_E2E=1 pnpm stack:up
+#
+# Every value is a documented variable of the service (its README
+# "Configuration"); only the windows that would make the suite wait for wall
+# clock minutes are shortened, the detection thresholds stay the defaults:
+#
+#   safety         ALERT_COOLDOWN_S 600 → 0: alert.resolved.v1 at once when the
+#                  condition ends (the default waits 10 min since the raise)
+#   surveillance   ALERT_COOLDOWN_MIN 10 → 0 (same), the transhipment analyser
+#                  and the dark scan every 5 s (30 s / 60 s), no 15-minute
+#                  re-analysis cooldown of a pair (a pair analysed while its
+#                  positions were still arriving is analysed again)
+#   notification   WEBHOOK_ALLOW_PRIVATE_TARGETS: the suite's webhook receiver
+#                  runs on the host (host.docker.internal), a private address
+#                  the SSRF guard refuses by default
+#   ais-ingestor   AIS_BATAM_URL: the suite runs a socket.io server playing the
+#                  Batam upstream on the host (E2E_UPSTREAM_PORT, 38181), and
+#                  reconnects within 5 s (AIS_UPSTREAM_RECONNECT_MAX_MS) when
+#                  the suite starts it; while no suite runs, the feed shows
+#                  "connecting" in GET /api/v2/ingest/status (expected)
+#   emission       CII_PUBLISH_INTERVAL_S 60 → 5 (cii:updated pushes)
+#
+# DEVELOPMENT AND TESTS ONLY: never use these values in production.
+# =============================================================================
+
+services:
+  safety:
+    environment:
+      ALERT_COOLDOWN_S: "0"
+
+  surveillance:
+    environment:
+      ALERT_COOLDOWN_MIN: "0"
+      TRANSHIPMENT_ANALYSIS_INTERVAL_S: "5"
+      TRANSHIPMENT_REANALYSIS_COOLDOWN_MIN: "0"
+      DARK_CHECK_INTERVAL_S: "5"
+
+  notification:
+    environment:
+      WEBHOOK_ALLOW_PRIVATE_TARGETS: "true"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  emission:
+    environment:
+      CII_PUBLISH_INTERVAL_S: "5"
+
+  ais-ingestor:
+    environment:
+      AIS_BATAM_URL: http://host.docker.internal:${E2E_UPSTREAM_PORT:-38181}
+      AIS_UPSTREAM_RECONNECT_MAX_MS: "5000"
+    extra_hosts: ["host.docker.internal:host-gateway"]

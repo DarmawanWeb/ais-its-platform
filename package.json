@@ -1,0 +1,43 @@
+{
+  "name": "ais-its-platform",
+  "version": "2.0.0",
+  "private": true,
+  "description": "AIS Maritime Intelligence v2 — central repository: pnpm workspace over the submodules, infrastructure, docs, e2e, tools and templates (docs/PLATFORM_SPEC.md §1, §16).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "infra:up": "docker compose -f infra/compose/docker-compose.yml up -d --wait",
+    "infra:down": "docker compose -f infra/compose/docker-compose.yml --profile tiles --profile legacy down",
+    "infra:reset": "docker compose -f infra/compose/docker-compose.yml --profile tiles --profile legacy down -v",
+    "infra:smoke": "infra/scripts/smoke.sh",
+    "dev": "turbo run dev dev:ingestor dev:processor --concurrency=24",
+    "stack:up": "node scripts/stack.mjs up",
+    "stack:down": "node scripts/stack.mjs down",
+    "stack:seed": "node scripts/stack.mjs seed",
+    "stack:build": "node scripts/stack.mjs build",
+    "stack:ps": "node scripts/stack.mjs ps",
+    "stack:logs": "node scripts/stack.mjs logs",
+    "build": "turbo run build --filter=!ais-its-contracts-workspace",
+    "typecheck": "turbo run typecheck --filter=!ais-its-contracts-workspace",
+    "lint": "turbo run lint --filter=!ais-its-contracts-workspace",
+    "test": "turbo run test --concurrency=50% --filter=!ais-its-contracts-workspace --filter=!@darmawanweb/ais-its-nest && turbo run test:unit --filter=@darmawanweb/ais-its-nest",
+    "test:int": "turbo run test:int --filter=!ais-its-contracts-workspace --concurrency=1",
+    "openapi:check": "turbo run openapi:check",
+    "format": "turbo run format",
+    "format:check": "turbo run format:check",
+    "e2e": "pnpm --filter ais-its-platform-e2e run e2e",
+    "e2e:api": "pnpm --filter ais-its-platform-e2e run e2e:api",
+    "e2e:ui": "pnpm --filter ais-its-platform-e2e run e2e:ui",
+    "new:service": "node scripts/new-service.mjs",
+    "docs:catalogs": "node scripts/gen-catalogs.mjs",
+    "docs:catalogs:check": "node scripts/gen-catalogs.mjs --check"
+  },
+  "devDependencies": {
+    "turbo": "2.11.11"
+  }
+}

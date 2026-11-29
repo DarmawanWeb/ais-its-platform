@@ -9,3 +9,10 @@
 *.sln
 *.sw?
 .env
+
+# Workspace (docs/PLATFORM_SPEC.md §16)
+node_modules/
+.turbo/
+.pnpm-store/
+e2e/test-results/
+e2e/playwright-report/

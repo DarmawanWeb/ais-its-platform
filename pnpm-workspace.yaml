@@ -1,0 +1,56 @@
+# pnpm workspace of the central repository (docs/PLATFORM_SPEC.md §1, §16).
+#
+# Every member below is also a standalone repository (submodule) with its own
+# lockfile and registry dependencies on @darmawanweb/*; those files stay as they
+# are. Inside this workspace the shared packages are linked from
+# packages/ais-its-contracts instead (linkWorkspacePackages), so a fresh clone
+# installs without any registry token. Install from the repository root only:
+# `pnpm install` inside a member that has its own pnpm-workspace.yaml switches
+# that member to a standalone install.
+packages:
+  - packages/ais-its-contracts                # repository root: shared lint/format tooling of the two packages
+  - packages/ais-its-contracts/packages/*     # @darmawanweb/ais-its-contracts, @darmawanweb/ais-its-nest
+  - services/*
+  - apps/web
+  - tools/*
+  - e2e
+  # legacy/be (MVP API) is not a member: it keeps its own toolchain.
+
+# Workspace packages satisfy members' semver ranges directly; the shared
+# @darmawanweb packages are pinned to the workspace by the overrides below.
+linkWorkspacePackages: true
+
+# Replace node_modules left by members' standalone installs without a prompt
+# (scripts/bootstrap.mjs removes those installs first, see there).
+confirmModulesPurge: false
+
+# pnpm 10 blocks dependency build scripts by default. Only these run them
+# (packages/ais-its-contracts); the others are not needed (prebuilt binaries,
+# optional native add-ons, telemetry).
+onlyBuiltDependencies:
+  - '@swc/core'
+  - esbuild
+ignoredBuiltDependencies:
+  - '@scarf/scarf'
+  - core-js
+  - cpu-features
+  - msw
+  - protobufjs
+  - ssh2
+
+# Overrides of the members' own workspaces apply only from here (pnpm reads
+# overrides of the workspace root). Keep in sync with apps/web/pnpm-workspace.yaml.
+overrides:
+  # The shared packages always come from this workspace, never from the registry
+  # (no token needed; the registry is not even asked for their metadata, which a
+  # semver range plus linkWorkspacePackages alone would still do).
+  '@darmawanweb/ais-its-contracts': 'workspace:*'
+  '@darmawanweb/ais-its-nest': 'workspace:*'
+  # typescript-eslint 8.74 adds lint findings the members have not adopted yet;
+  # keep the version of their own lockfiles until they upgrade.
+  typescript-eslint: 8.73.0
+  # apps/web/pnpm-workspace.yaml (overrides of a member's own workspace file do
+  # not apply here): test-only pin and security fixes of transitive dependencies.
+  axe-core: 4.14.0
+  fflate@<0.7.5: 0.7.5
+  image-size@<2.0.3: 2.0.4

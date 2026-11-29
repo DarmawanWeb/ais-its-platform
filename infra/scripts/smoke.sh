@@ -210,7 +210,11 @@ echo "Gateway (web :${GATEWAY_PORT:-8000}, dashboard :${GATEWAY_DASHBOARD_PORT:-
 check "ping" test "$(curl -s "$GATEWAY_API/ping")" = OK
 routers=$(curl -s "$GATEWAY_API/api/http/routers?status=enabled&per_page=100")
 check "18 file routers enabled" test "$(grep -o '"provider":"file"' <<<"$routers" | wc -l)" -eq 18
-mode=${GATEWAY_UPSTREAMS:-host}
+# The mode the running gateway was started with (stack mode sets it in
+# docker-compose.stack.yml), else GATEWAY_UPSTREAMS of infra/compose/.env.
+mode=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' aisits-gateway 2>/dev/null |
+  sed -n 's/^AISITS_GATEWAY_UPSTREAMS=//p')
+mode=${mode:-${GATEWAY_UPSTREAMS:-host}}
 for entry in "${SERVICES[@]}" web:5173 martin:3010 legacy-be:3020; do
   name=${entry%%:*} port=${entry##*:}
   case "$mode:$name" in
@@ -222,6 +226,17 @@ for entry in "${SERVICES[@]}" web:5173 martin:3010 legacy-be:3020; do
   check "$name upstream ($mode mode) is $url" \
     grep -q "\"url\":\"$url\"" <(curl -s "$GATEWAY_API/api/http/services/$name@file")
 done
+if [[ $mode == stack ]]; then
+  check "stack mode: the collector scrapes all ${#SERVICES[@]} service containers (up == 1)" \
+    promql_eventually "count(up{job=~\"$jobs\"} == 1)" "${#SERVICES[@]}"
+  for entry in "${SERVICES[@]}"; do
+    name=${entry%%:*}
+    check "stack mode: $name is healthy" \
+      test "$(docker inspect -f '{{.State.Health.Status}}' "aisits-$name" 2>/dev/null)" = healthy
+  done
+  check "stack mode: the SPA is served through the gateway" \
+    grep -q '<div id="root">' <(curl -s "$GATEWAY/")
+fi
 for path in /internal/api-keys/introspect /metrics /docs /openapi.json; do
   check "$path is blocked (403)" test "$(status "$GATEWAY$path")" = 403
 done

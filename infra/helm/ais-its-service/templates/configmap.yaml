@@ -3,7 +3,8 @@
   are always derived from the chart (probes and Service depend on them);
   SERVICE_NAME defaults to the resource name (spec §4). Values are rendered
   with `tpl`, so one value can follow another instead of being copied, e.g.
-  ALLOWED_ORIGINS: "{{ .Values.global.env.CORS_ORIGINS }}".
+  ALLOWED_ORIGINS: "{{ .Values.global.env.CORS_ORIGINS }}". An empty or null value
+  drops the variable (e.g. REDIS_URL in production, which comes from a Secret).
 */ -}}
 {{- $env := dict "SERVICE_NAME" (include "ais-its-service.fullname" .) }}
 {{- if .Values.platformEnv }}
@@ -20,5 +21,7 @@ metadata:
     {{- include "ais-its-service.labels" . | nindent 4 }}
 data:
   {{- range $key, $value := $env }}
+  {{- if not (eq (toString (default "" $value)) "") }}
   {{ $key }}: {{ tpl (toString $value) $ | quote }}
+  {{- end }}
   {{- end }}
