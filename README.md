@@ -165,7 +165,7 @@ old URLs) and their last MVP state is tagged **`mvp-final`**, so the evolution M
 | MVP repository         | v2 repository      | Where the MVP lives                                                                                 |
 | ---------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
 | `ais-its-cii-seemp`    | `ais-its-platform` | tag `mvp-final` of this repository                                                                  |
-| `ais-its-cii-seemp-fe` | `ais-its-web`      | tag `mvp-final` (branch `mvp-version`); v2 on `feat/platform-v2`, the branch `.gitmodules` tracks   |
+| `ais-its-cii-seemp-fe` | `ais-its-web`      | tag `mvp-final` (branch `mvp-version`); v2 on `main`, the branch `.gitmodules` tracks               |
 | `ais-its-cii-seemp-be` | `ais-its-mvp-api`  | tag `mvp-final`; hardened on branch `fix/phase-0-hardening`, served at `/api/v1` until the cut-over |
 
 Perubahan yang disengaja terhadap MVP / intentional changes from the MVP:

@@ -29,7 +29,7 @@ the details.
   ConfigMaps.
 - Methodology catalog: eight method names with implementation remarks ("di frontend", "legacy",
   "khusus v2", …) renamed for users, the remarks moved to `notes` (contracts 0.4.2).
-- `docs/PLATFORM_SPEC.md`: §1 names the web app's v2 branch (`feat/platform-v2`, as `.gitmodules`);
+- `docs/PLATFORM_SPEC.md`: §1 names the web app's v2 branch (`main`, as `.gitmodules`);
   §8.4 says what `report:read` gates (the IMO DCS reports); §11 and the template no longer
   hardcode a machine's CA path, §0 and §13.7 no longer a machine's legacy reference copy; §16
   documents `pnpm openapi:check`. `docs/EVENTS.md` regenerated for contracts 0.4.2.

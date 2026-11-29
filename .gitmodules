@@ -41,7 +41,7 @@
 [submodule "apps/web"]
 	path = apps/web
 	url = ../ais-its-web.git
-	branch = feat/platform-v2
+	branch = main
 [submodule "legacy/be"]
 	path = legacy/be
 	url = ../ais-its-mvp-api.git

@@ -34,7 +34,7 @@ tahap selesai supaya pekerjaan bisa dilanjutkan kapan saja, termasuk dari sesi b
 
 **Yang berjalan.** Platform v2 lengkap: 9 service backend (auth, ais-pipeline = ingestor + processor, fleet, telemetry,
 emission, geo, safety, surveillance, notification; semua 0.2.1 di atas `@darmawanweb/ais-its-contracts` 0.4.2 dan
-`@darmawanweb/ais-its-nest` 0.3.2), web app v2 (`apps/web`, branch `feat/platform-v2`), gateway Traefik, infrastruktur
+`@darmawanweb/ais-its-nest` 0.3.2), web app v2 (`apps/web`, branch `main`), gateway Traefik, infrastruktur
 compose (PostgreSQL/TimescaleDB/PostGIS, NATS JetStream + MQTT, Valkey, S3, Mailpit, Grafana/OTel), chart Helm
 `ais-its-platform`, migrator MongoDB → v2 (`tools/mongo-migrator`) dan API MVP (`legacy/be`, profil `legacy`).
 Verifikasi akhir: build, typecheck, lint, unit test, `openapi:check` dan `format:check` seluruh workspace hijau; setiap

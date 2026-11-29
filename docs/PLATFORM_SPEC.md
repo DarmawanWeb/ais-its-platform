@@ -47,14 +47,13 @@ Multi-repo with one central repository. GitHub owner: `DarmawanWeb`. The three M
 | `services/safety` | `ais-its-safety-service` | service (navigational safety detectors) | `ghcr.io/darmawanweb/ais-its-safety-service` |
 | `services/surveillance` | `ais-its-surveillance-service` | service (illegal-activity detectors) | `ghcr.io/darmawanweb/ais-its-surveillance-service` |
 | `services/notification` | `ais-its-notification-service` | service (alerts, e-mail, realtime) | `ghcr.io/darmawanweb/ais-its-notification-service` |
-| `apps/web` | `ais-its-web` (formerly `ais-its-cii-seemp-fe`; MVP on branch `mvp-version` (the repository's default branch), v2 on `feat/platform-v2` until it is merged into a new `main`) | web app | `ghcr.io/darmawanweb/ais-its-web` |
+| `apps/web` | `ais-its-web` (formerly `ais-its-cii-seemp-fe`; MVP on branch `mvp-version` and tag `mvp-final`, v2 on `main`) | web app | `ghcr.io/darmawanweb/ais-its-web` |
 | `legacy/be` | `ais-its-mvp-api` (formerly `ais-its-cii-seemp-be`; branch `fix/phase-0-hardening`) | MVP API `/api/v1` until cut-over | `ghcr.io/darmawanweb/ais-its-mvp-api` |
 
 Submodules use **relative URLs** (`../ais-its-auth-service.git`) so SSH and HTTPS clones both work.
 Each submodule's `branch` in `.gitmodules` is the branch named in the table (`main`, except
-`apps/web` on `feat/platform-v2` and `legacy/be` on `fix/phase-0-hardening`), so `git submodule
-update --remote` follows it. When v2 of the web app is merged into `main` of `ais-its-web`, change
-this table and `.gitmodules` together.
+`legacy/be` on `fix/phase-0-hardening`), so `git submodule update --remote` follows it. Change this
+table and `.gitmodules` together.
 
 Shared packages are published to **GitHub Packages** (`https://npm.pkg.github.com`, scope
 `@darmawanweb`). Inside the central repository they are consumed through the pnpm workspace, so local
