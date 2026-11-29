@@ -148,7 +148,7 @@ services:
   # ---------------------------------------------------------------------------
   s3:
     <<: *service
-    image: rustfs/rustfs:1.0.6         # RUSTFS_* variables and the bundled `rc` client
+    image: rustfs/rustfs:1.0.7         # RUSTFS_* variables and the bundled `rc` client
     container_name: aisits-s3
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-aisits-dev}
