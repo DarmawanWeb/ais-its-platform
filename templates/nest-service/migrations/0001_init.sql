@@ -52,6 +52,10 @@ CREATE TABLE events (
   last_seen_at     timestamptz NOT NULL,
   resolved_at      timestamptz,
   resolution       jsonb,
+  -- alert.resolved.v1 id of the resolution, until it is announced
+  -- (AlertPersistence.loadUnannounced / onResolutionPublished).
+  resolution_event_id     uuid,
+  resolution_announced_at timestamptz,
   created_at       timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id, time)
 );
@@ -60,6 +64,8 @@ SELECT create_hypertable('events', by_range('time', INTERVAL '7 days'));
 SELECT add_retention_policy('events', INTERVAL '2 years');
 
 CREATE INDEX events_open_idx ON events (dedup_key) WHERE status = 'open';
+CREATE INDEX events_unannounced_idx ON events (resolved_at)
+  WHERE resolution_event_id IS NOT NULL AND resolution_announced_at IS NULL;
 CREATE INDEX events_mmsi_time_idx ON events (mmsi, time DESC);
 CREATE INDEX events_geom_idx ON events USING gist (geom);
 -- @template:endif

@@ -78,6 +78,12 @@ export const events = serviceSchema.table(
     lastSeenAt: pg.timestamp('last_seen_at', { withTimezone: true }).notNull(),
     resolvedAt: pg.timestamp('resolved_at', { withTimezone: true }),
     resolution: pg.jsonb('resolution').$type<Record<string, unknown>>(),
+    /** `alert.resolved.v1` id of the resolution (`AlertResolution.eventId`). */
+    resolutionEventId: pg.uuid('resolution_event_id'),
+    /** Set once that event was published (`onResolutionPublished`). */
+    resolutionAnnouncedAt: pg.timestamp('resolution_announced_at', {
+      withTimezone: true,
+    }),
     createdAt: pg
       .timestamp('created_at', { withTimezone: true })
       .notNull()

@@ -16,8 +16,8 @@ All notable changes to `__PACKAGE_NAME__` are documented in this file. The forma
 - Example feature: vessel notes CRUD with audit events, and the `estimateArrival` domain function.
 <!-- @template:endif -->
 <!-- @template:if detector -->
-- Detector SDK wiring: `events` hypertable, `GET /api/v2/__SERVICE_NAME__/detectors` and the toy
-  `speed_limit` detector.
+- Detector SDK wiring: `events` hypertable (with the announcement state of resolutions),
+  `GET /api/v2/__SERVICE_NAME__/detectors` and the toy `speed_limit` detector.
 <!-- @template:endif -->
 
 [Unreleased]: https://github.com/DarmawanWeb/__PACKAGE_NAME__/commits/main
