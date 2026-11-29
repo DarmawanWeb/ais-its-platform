@@ -224,7 +224,7 @@ services:
   # ---------------------------------------------------------------------------
   gateway:
     <<: [*service, *host-access]
-    image: traefik:v3.5@sha256:16acb89c6db341182970d6fdafece31303b0a380a8ed7aa51682e225229bf1d2
+    image: traefik:v3.8@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
     container_name: aisits-gateway
     # `legacy` reaches legacy-be, which nothing else may reach (see there).
     networks: [aisits, legacy]
