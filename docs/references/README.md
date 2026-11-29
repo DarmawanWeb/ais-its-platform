@@ -48,6 +48,11 @@ exist under `services/<service>/` (or the contracts package for `contracts`) and
 `@method <id>` tag, every tag in the services names a catalogued method, a tagged method is not left
 `planned` / `not_implemented`, and every implemented method has an owner.
 
+Pending code tags (2026-11-29): the 12 `security.*` methods owned by `auth` are `implemented` in auth
+0.2.0, but their `@method` TSDoc tags land with auth's pickup of contracts 0.4.1 / nest 0.3.1 (the exact
+list is in `packages/nest/UPGRADING.md`, "0.3.0 -> 0.3.1", auth). Until then `references:verify` over
+the services reports exactly those 12 `missing_tag` problems; no catalog change is needed afterwards.
+
 ## `references.json`
 
 An array of objects; keys in this order:
@@ -63,7 +68,7 @@ An array of objects; keys in this order:
 | `url` | string \| null | Where the source can be consulted (http/https). `null` when no URL was confirmed. |
 | `license` | string \| null | Licence or terms of use. |
 | `accessed` | date \| null | When the source (or its search-engine record) was consulted: `2026-11-20` for the research pass, `2026-11-21` for the collision-risk sources (COLREG, MSC.192(79), A.823(19), Lenart, Bole et al., Wawruch); `null` when there is no URL. |
-| `verification` | string | `verified` — the cited content was seen in the source or an official copy; `corrected` — the entry was corrected during verification (identity, year, URL or content) and the corrections are applied; `unverified` — identity or content could not be confirmed. `verified` and `unverified` are known values of the contracts vocabulary; `corrected` is accepted by the open vocabulary and is shown by its id until a label is added there (suggested label: "Verified with corrections" / "Terverifikasi dengan koreksi"). |
+| `verification` | string | `verified` — the cited content was seen in the source or an official copy; `corrected` — the entry was corrected during verification (identity, year, URL or content) and the corrections are applied; `partially_verified` — the source's identity is confirmed, but part of the cited content was seen only in secondary sources (quotations, drafts, search extracts), not in the source text; values that rest on that part keep `needsCitation: true`; `unverified` — identity or content could not be confirmed. `verified`, `partially_verified` ("Terverifikasi sebagian") and `unverified` are known values of the contracts vocabulary; `corrected` is accepted by the open vocabulary and is shown by its id until a label is added there (suggested label: "Verified with corrections" / "Terverifikasi dengan koreksi"). |
 | `notes` | string \| null | English: what the source supports, which section is used, corrections applied, and what is still unconfirmed. |
 
 Notes on the content: IMO PDFs could not be opened directly from the research machine; IMO values come

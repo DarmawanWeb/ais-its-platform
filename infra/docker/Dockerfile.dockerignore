@@ -1,0 +1,52 @@
+# Build context of infra/docker/Dockerfile (the repository root), as an
+# allow-list: manifests, sources, migrations and runtime data only. Never
+# .env files, .git, node_modules, dist or local caches.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!.pnpmfile.cjs
+
+# shared packages (build inputs + the files of their package.json "files")
+!packages/ais-its-contracts/package.json
+!packages/ais-its-contracts/tsconfig.base.json
+!packages/ais-its-contracts/packages/*/package.json
+!packages/ais-its-contracts/packages/*/tsconfig*.json
+!packages/ais-its-contracts/packages/*/tsup.config.ts
+!packages/ais-its-contracts/packages/*/src
+!packages/ais-its-contracts/packages/*/README.md
+!packages/ais-its-contracts/packages/*/CHANGELOG.md
+!packages/ais-its-contracts/packages/*/UPGRADING.md
+
+# services: sources, SQL migrations and bundled data/seeds
+!services/*/package.json
+!services/*/tsconfig*.json
+!services/*/src
+!services/*/migrations
+!services/*/data
+!services/*/seeds
+
+# web app (vite build + nginx configuration)
+!apps/web/package.json
+!apps/web/index.html
+!apps/web/vite.config.ts
+!apps/web/tsconfig*.json
+!apps/web/public
+!apps/web/src
+!apps/web/docker
+
+# other workspace members: manifests only (the frozen install needs them)
+!tools/*/package.json
+!e2e/package.json
+
+# never, even inside the directories above
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.spec.ts
+**/*.test.ts
+**/*.test.tsx
+**/__fixtures__
+**/coverage

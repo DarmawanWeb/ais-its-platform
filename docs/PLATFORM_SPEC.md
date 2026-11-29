@@ -976,11 +976,24 @@ cd ais-its-platform
 pnpm bootstrap        # submodules, install, build shared packages, copy .env files
 pnpm infra:up         # postgres, nats, valkey, s3, mailpit, gateway, observability (martin: --profile tiles)
 pnpm dev              # all services + web with watch mode (turbo)
-pnpm stack:up         # everything in containers instead
+pnpm stack:up         # everything in containers instead (build, start, wait healthy, seed)
+pnpm stack:seed       # idempotent first-run data (fleet, geo, surveillance seeds)
+pnpm stack:down       # remove the stack's containers (data kept; `-- --volumes` wipes it)
 pnpm test | lint | typecheck | build
 pnpm e2e              # smoke tests against a running stack
 pnpm new:service      # scaffold a new service from templates/nest-service
 ```
+
+- The workspace members are `packages/ais-its-contracts` (+ `packages/*`), `services/*`,
+  `apps/web`, `tools/*` and `e2e` (not `legacy/be`). The root `pnpm-workspace.yaml` overrides
+  `@darmawanweb/*` with `workspace:*`, so a clone installs without a registry token, while each
+  submodule keeps its registry dependency and its own lockfile for standalone use. Install from
+  the root only; `pnpm bootstrap` replaces a member's standalone `node_modules`.
+- Root tasks run through turbo (`turbo.json`): `build`, `typecheck`, `lint` and `test` depend on
+  `^build`; `pnpm test` runs unit tests only (`pnpm test:int` the testcontainers suites).
+- Stack mode = `infra/compose/docker-compose.yml` + `docker-compose.stack.yml` (project
+  `aisits`, gateway upstreams `stack`); its images are built from the workspace by
+  `infra/docker/Dockerfile` (no registry token). Details: `infra/README.md`.
 
 ---
 
@@ -1049,7 +1062,8 @@ so a new feature is one class:
   MAY run several replicas with rolling updates. An active instance that has had no confirmed
   contact with the server, or did not run (`SIGSTOP`, a blocked event loop), for longer than
   `pinContactTimeoutMs(pinnedTtlMs)` (half the pinned TTL) stops acting as active at once: it
-  dispatches nothing it buffered (returned for redelivery) and is active again only once the server
+  dispatches nothing it buffered (returned for redelivery, or left to the server's own redelivery
+  once its ack deadline may have passed) and is active again only once the server
   confirmed or newly assigned the pin, after a full activation. Resolutions recorded but not yet
   announced (crash within the cooldown) are announced on the next activation when the persistence
   hook implements `loadUnannounced` / `onResolutionPublished`.

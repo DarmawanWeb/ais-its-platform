@@ -1,0 +1,50 @@
+# =============================================================================
+# AIS Maritime Intelligence — OpenTelemetry Collector overlay for grafana/otel-lgtm
+# =============================================================================
+# Merged on top of the image's own /otel-lgtm/otelcol-config.yaml through
+# OTELCOL_EXTRA_ARGS=--config=file:/otel-lgtm/aisits/otelcol-aisits.yaml (maps
+# are merged, lists replaced). It adds a Prometheus scrape of every service's
+# GET /metrics (prom-client, spec §10) and of the gateway, and feeds the result
+# into the existing metrics pipeline → Prometheus inside the container.
+#
+# STACK MODE copy of otelcol-aisits.yaml (selected by
+# infra/compose/docker-compose.stack.yml): the services are containers on the
+# aisits network, so targets are <hostname>:<port> of spec §3. Keep both files
+# in sync. The Prometheus `job` label is the service name used by the
+# "AIS Maritime Intelligence overview" dashboard.
+
+receivers:
+  prometheus/aisits:
+    config:
+      global:
+        scrape_interval: 15s
+        scrape_timeout: 5s
+      scrape_configs:
+        - job_name: auth
+          static_configs: [{ targets: ["auth:3001"] }]
+        - job_name: fleet
+          static_configs: [{ targets: ["fleet:3002"] }]
+        - job_name: ais-ingestor
+          static_configs: [{ targets: ["ais-ingestor:3003"] }]
+        - job_name: ais-processor
+          static_configs: [{ targets: ["ais-processor:3004"] }]
+        - job_name: telemetry
+          static_configs: [{ targets: ["telemetry:3005"] }]
+        - job_name: emission
+          static_configs: [{ targets: ["emission:3006"] }]
+        - job_name: surveillance
+          static_configs: [{ targets: ["surveillance:3007"] }]
+        - job_name: notification
+          static_configs: [{ targets: ["notification:3008"] }]
+        - job_name: geo
+          static_configs: [{ targets: ["geo:3009"] }]
+        - job_name: safety
+          static_configs: [{ targets: ["safety:3011"] }]
+        - job_name: gateway                  # Traefik, compose network
+          static_configs: [{ targets: ["gateway:8090"] }]
+
+service:
+  pipelines:
+    metrics:
+      # The image's receivers (OTLP + collector self-metrics) plus ours.
+      receivers: [otlp, prometheus/collector, prometheus/aisits]

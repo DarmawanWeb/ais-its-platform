@@ -11,10 +11,12 @@ import {
 import { type Database, DRIZZLE_DB } from '@darmawanweb/ais-its-nest/db';
 import { EventPublisher, NatsClient } from '@darmawanweb/ais-its-nest/nats';
 import { waitFor } from '@darmawanweb/ais-its-nest/testing';
+import { newId } from '@darmawanweb/ais-its-contracts/domain';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import * as schema from '../src/db/schema.js';
+import { DetectorEventsRepository } from '../src/detectors/detector-events.repository.js';
 import {
   SPEEDING_ALERT,
   speedingKey,
@@ -156,5 +158,76 @@ describe('detectors (Detector SDK wiring)', () => {
       { timeoutMs: 15_000 },
     );
     expect(seen).toMatchObject({ status: 'open', openedAt: first });
+  });
+
+  it('keeps a resolution unannounced until its alert.resolved.v1 is published (crash within the cooldown)', async () => {
+    const repository = service.app.get(DetectorEventsRepository);
+    const mmsi = 525_000_000 + Math.floor(Math.random() * 99_999);
+    const alertId = newId();
+    const at = new Date(Date.UTC(2026, 0, 1, 1, 0));
+    const occurrence = {
+      alertId,
+      dedupKey: `${SPEEDING_ALERT}:${mmsi}`,
+      type: SPEEDING_ALERT,
+      mmsi,
+      relatedMmsi: null,
+      zoneId: null,
+      severity: 'warning',
+      publishedSeverity: 'warning',
+      openedAt: at,
+      publishedAt: at,
+      lastSeenAt: at,
+    } as const;
+    await repository.onRaised(
+      {
+        id: alertId,
+        type: SPEEDING_ALERT,
+        domain: '__DOMAIN__',
+        severity: 'warning',
+        mmsi,
+        relatedMmsi: null,
+        zoneId: null,
+        lat: null,
+        lon: null,
+        title: 'Speeding',
+        message: 'Speeding',
+        methodId: 'speed_limit.max_sog_in_zone',
+        dedupKey: occurrence.dedupKey,
+        occurredAt: at.toISOString(),
+        data: {},
+      },
+      'raised',
+    );
+    const eventId = newId();
+    const resolvedAt = new Date();
+    await repository.onResolved({
+      alert: occurrence,
+      resolvedAt,
+      reason: 'back under the limit',
+      data: { sog: 7 },
+      eventId,
+    });
+    const mine = async () =>
+      (await repository.loadUnannounced()).filter(
+        (resolution) => resolution.alert.alertId === alertId,
+      );
+    const [unannounced, ...others] = await mine();
+    expect(others).toEqual([]);
+    expect(unannounced).toMatchObject({
+      eventId,
+      resolvedAt,
+      reason: 'back under the limit',
+      data: { sog: 7 },
+    });
+    expect(unannounced?.alert).toMatchObject({
+      alertId,
+      methodId: 'speed_limit.max_sog_in_zone',
+    });
+    await repository.onResolutionPublished({
+      dedupKey: occurrence.dedupKey,
+      alertId,
+      eventId,
+    });
+    expect(await mine()).toEqual([]);
   });
 });

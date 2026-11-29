@@ -39,7 +39,7 @@ export const speedLimitConfigSchema = z
       .pipe(z.array(ZoneKindSchema).min(1)),
   })
   .refine((config) => config.RESOLVE_MARGIN_KN < config.MAX_SOG_KN, {
-    message: 'Must be below SPEED_LIMIT_MAX_SOG_KN',
+    error: 'Must be below SPEED_LIMIT_MAX_SOG_KN',
     path: ['RESOLVE_MARGIN_KN'],
   });
 

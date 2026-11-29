@@ -58,8 +58,9 @@ Bundled MVP data files (not MongoDB) already belong to a v2 service and are out 
 
 ## Prerequisites
 
-- Node.js 24 (`.nvmrc`; `engines` ≥ 22.12) and pnpm 10.28.0. `@darmawanweb/*` packages come from
-  the package registry configured in `~/.npmrc` (never in this repository).
+- Node.js 24 (`.nvmrc`; `engines` ≥ 22.12) and pnpm 10.28.0. The migrator is a member of the
+  central repository's pnpm workspace: `@darmawanweb/*` come from `packages/ais-its-contracts`
+  (`pnpm bootstrap` at the root installs and builds them; no registry token).
 - Read access to the MVP MongoDB (a secondary is preferred: `readPreference=secondaryPreferred`).
 - The v2 services running and migrated: auth, fleet (with `pnpm seed` applied), emission,
   ais-pipeline processor, telemetry, surveillance. Their FLEET consumers must be running, because
@@ -78,9 +79,9 @@ Bundled MVP data files (not MongoDB) already belong to a v2 service and are out 
   `NOLOGIN`. `scripts/check-bootstrap.sh` proves this on a fresh `timescaledb-ha:pg17` container.
 
 ```bash
-pnpm install
-pnpm build
-node dist/main.js --help
+pnpm bootstrap                                        # at the repository root, once
+pnpm --filter @darmawanweb/ais-its-mongo-migrator build
+node tools/mongo-migrator/dist/main.js --help
 ```
 
 ## Configuration

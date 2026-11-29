@@ -24,11 +24,11 @@ tahap selesai supaya pekerjaan bisa dilanjutkan kapan saja, termasuk dari sesi b
 | 2d | Metodologi & referensi: `docs/METHODOLOGY.md`, 91 metode, 140 referensi (88 verified, 41 corrected, 11 unverified), 67 metode perlu sitasi tesis | ✅ selesai |
 | 3 | Rename `ais-its` + pemisahan safety/geo/surveillance + Detector SDK | ✅ selesai (digabung ke tahap 2) |
 | 4 | 9 service backend: auth, pipeline, fleet, telemetry, emission, geo, safety, surveillance, notification (build → review → fix) + migrator Mongo | ✅ 9/9 service selesai (build, review 75 temuan, perbaikan + test regresi), ter-push ke `main` masing-masing; migrator ✅ (tahap 5d) |
-| 5 | Web v2 (foundation → fitur → integrasi) | 🔄 foundation ✅, review ✅ (16 temuan) dan perbaikan ✅ ter-push (`feat/platform-v2`, klien API 10 service); fitur: persiapan ✅ (mock route per fitur + mock socket.io), 5 kelompok berjalan (ops & surv dulu) → integrasi → review 3 lensa → perbaikan |
+| 5 | Web v2 (foundation → fitur → integrasi) | ✅ selesai 2026-11-29 (`1624f19`, review 3 lensa + perbaikan, 512 unit/105 e2e). Sebelumnya: foundation ✅, review ✅ (16 temuan) dan perbaikan ✅ ter-push (`feat/platform-v2`, klien API 10 service); fitur: persiapan ✅ (mock route per fitur + mock socket.io), 5 kelompok berjalan (ops & surv dulu) → integrasi → review 3 lensa → perbaikan |
 | 5b | Hardening platform: 45 laporan masalah kit/contracts dari 9 service → triage → perbaikan (nats, contracts, analytics, core) → rilis `ais-its-contracts` 0.4.0 + `ais-its-nest` 0.3.0 + template | ✅ 43 item diterima dan dikerjakan; contracts 0.4.0 + nest 0.3.0 dirilis (435 + 247 unit, 132 integration test), `UPGRADING.md`, template + spec 1.1.2 + gateway diperbarui; ter-push (kit `d426ff2`, pusat `ddbc50c`) |
 | 5c | Upgrade 9 service ke kit baru: hapus workaround lokal, event resolusi alert, celah API dari web | ✅ safety ✅ 0.2.0 (`dda0d2c`), geo ✅ 0.2.0 (`f7102d0`), surveillance ✅ 0.2.0 (`c35e7b8`), ais-pipeline ✅ 0.2.0 (`508b1c0`), telemetry ✅ 0.2.0 (`2cf2d33`), emission ✅ 0.2.0, notification ✅ 0.2.0 (`ed51b1a`), fleet ✅ 0.2.0 (`afda5e5`); auth ✅ 0.2.0 (`065e9f5`). Celah API susulan putaran 1 ✅: safety `GET /safety/stats` (`026b681`), telemetry koneksi perangkat + nama kapal + status koneksi (`81603c1`) |
 | 5d | Migrator MongoDB → v2 (`tools/mongo-migrator`, plan/run/verify/report, idempoten) | ✅ selesai: ledger fingerprint (edit di v2 tidak ditimpa), lock, retry penolakan sisi target; 14 temuan review diperbaiki; 191 unit test + 16 integration test; runbook `docs/migration/MONGO_TO_V2.md` |
-| 6 | Integrasi, E2E seluruh stack, dokumentasi, push semua repo | ⏳ |
+| 6 | Integrasi, E2E seluruh stack, dokumentasi, push semua repo | 🔄 berjalan sejak 2026-11-29 12:10 UTC: `wf_1dbab338-745` (`integration-workflow.js`, args `scratchpad/stage6-args.json`). Sync web ✅ 13:49 (snapshot `wip/platform-v2-features` `8983573`; 2 e2e flaky juga gagal di HEAD lama: audit log, draws a point zone); Workspace 🔄 sejak 13:49 |
 
 ## Workflow aktif (sesi ini)
 Resume bila terpotong limit: `Workflow({scriptPath: "<scratchpad>/<script>", resumeFromRunId: "<run id>"})`.
@@ -52,7 +52,7 @@ Tindak lanjut kit (patch 0.3.1 berjalan lebih awal di workflow `wf_623e7075-038`
 terputus dari NATS tetap aktif setelah TTL pin; pesan yang ter-buffer melewati jeda > TTL diproses dengan pin lama;
 drain NATS saat shutdown tanpa batas waktu; deskripsi OpenAPI `@RequirePlatformAdmin()` menyebut API key walau rute menolak API key.
 | Migrator Mongo (build → review → perbaikan) — ✅ selesai 2026-11-22 11:55 UTC | `wf_8f7d6d22-70f` | `migrator-workflow.js` |
-| Patch kit (nest 0.3.1 / contracts 0.4.1: consumer eksklusif, drain NATS, OpenAPI admin, label audit, metode security, catatan katalog) + Helm replika/rolling update — mulai 2026-11-26 22:10 UTC | `wf_623e7075-038` | `kit-patch-workflow.js` (salinan dari `~/.claude/projects/.../workflows/scripts/ais-its-kit-patch-wf_623e7075-038.js`) |
+| Patch kit (nest 0.3.1 / contracts 0.4.1: consumer eksklusif, drain NATS, OpenAPI admin, label audit, metode security, catatan katalog) + Helm replika/rolling update — ✅ selesai 2026-11-29 10:50 UTC: contracts 0.4.1 + nest 0.3.1 dirilis (kit `2b0c580`), Helm `2551d23`, docs/template `98dd999` | `wf_623e7075-038` | `kit-patch-workflow.js` (salinan dari `~/.claude/projects/.../workflows/scripts/ais-its-kit-patch-wf_623e7075-038.js`) |
 
 Berikutnya (script sudah siap di scratchpad):
 - Tahap 5c: `node gen-upgrade-notes.mjs` (catatan per service di `seemp-ref/notes/upgrade/` dari triage kit, panduan

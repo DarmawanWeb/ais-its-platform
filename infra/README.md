@@ -9,8 +9,12 @@ streams §7, metrics §10, routes §12, services §13).
 infra/
 ├── compose/
 │   ├── docker-compose.yml     infra stack (project "aisits") + profiles "tiles" and "legacy"
+│   ├── docker-compose.stack.yml  overlay: stack mode (every service + web in containers)
 │   ├── .env.example           every variable compose reads, with dev defaults
 │   └── s3-seaweedfs.yml       override: SeaweedFS instead of RustFS (fallback)
+├── docker/
+│   ├── Dockerfile             stack-mode images built from the pnpm workspace (targets service, web)
+│   └── Dockerfile.dockerignore   its build context (allow-list)
 ├── postgres/
 │   ├── bootstrap.sql          database, extensions, roles, schemas (idempotent, transactional; also for managed PG)
 │   ├── bootstrap.sh           container glue: applies bootstrap.sql on every start, healthcheck probe
@@ -20,7 +24,8 @@ infra/
 │   ├── traefik.yml            static config (entrypoints, file provider, JSON access log, metrics, tracing)
 │   └── dynamic/routes.yml     §12 routes for both local modes (upstreams: host processes or compose services)
 ├── observability/
-│   ├── otelcol-aisits.yaml    collector overlay: scrape every service's /metrics
+│   ├── otelcol-aisits.yaml    collector overlay: scrape every service's /metrics (dev mode: host)
+│   ├── otelcol-aisits.stack.yaml  the same for stack mode (container hostnames)
 │   └── grafana/               dashboard provider + "AIS Maritime Intelligence overview" dashboard
 ├── helm/                      ais-its-service (reusable) + ais-its-platform (umbrella) — see helm/README.md
 └── scripts/
@@ -72,14 +77,9 @@ $C --profile tiles --profile legacy down -v            # full reset: also wipes 
 
 `down` only removes the services of the profiles it is named with: without both profiles the
 Martin/MVP containers keep running and the networks and their volumes survive. The root
-workspace wraps these as `pnpm infra:up` (spec §16). Suggested scripts:
-
-```json
-"infra:up":    "docker compose -f infra/compose/docker-compose.yml up -d --wait",
-"infra:down":  "docker compose -f infra/compose/docker-compose.yml --profile tiles --profile legacy down",
-"infra:reset": "docker compose -f infra/compose/docker-compose.yml --profile tiles --profile legacy down -v",
-"infra:smoke": "infra/scripts/smoke.sh"
-```
+workspace wraps these (spec §16): `pnpm infra:up` (`up -d --wait`), `pnpm infra:down` (both
+profiles, keep volumes), `pnpm infra:reset` (also `-v`) and `pnpm infra:smoke`. Everything in
+containers instead: [Stack mode](#stack-mode).
 
 Compose loads `infra/compose/.env` automatically. Role passwords are (re)applied every time
 compose starts Postgres: change one in `.env`, run `$C up -d --wait`, and the container is
@@ -137,6 +137,88 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318   # optional: traces to Grafan
 | web (Vite) | 5173 | — | — | run Vite with `--host` (`server.host: true`); API base = same origin via http://localhost:8000 |
 
 Integration tests (testcontainers) start their own containers and do not need this stack.
+
+## Stack mode
+
+Every platform process and the web app in containers, on top of the infrastructure above —
+same compose project `aisits`, same network and volumes. The root workspace wraps it (spec §16):
+
+```bash
+pnpm stack:up          # build the images, start everything, wait until healthy, seed (below)
+pnpm e2e               # Playwright smoke tests through the gateway (e2e/)
+infra/scripts/smoke.sh # infrastructure checks; in stack mode also every container healthy + scraped
+pnpm stack:ps          # status · pnpm stack:logs -- auth notification (last 200 lines)
+pnpm stack:down        # remove the containers, keep the data · pnpm stack:down -- --volumes wipes it
+```
+
+`scripts/stack.mjs` runs `docker compose -f compose/docker-compose.yml -f
+compose/docker-compose.stack.yml up -d --build --wait` and then `pnpm stack:seed`. Options:
+`pnpm stack:up -- --no-build` (reuse the images), `-- --no-seed`. Back to dev mode: `pnpm
+stack:down`, then `pnpm infra:up` (the gateway is recreated with `host` upstreams).
+
+| Container | Image (local tag) | Port | Notes |
+|---|---|---|---|
+| `aisits-auth` | `aisits/auth:stack` | 3001 | signing key and platform admin created at first start |
+| `aisits-fleet` | `aisits/fleet:stack` | 3002 | photos in the `vessel-photos` bucket (`S3_PUBLIC_ENDPOINT` for browsers) |
+| `aisits-ais-ingestor`, `aisits-ais-processor` | `aisits/ais-pipeline:stack` | 3003, 3004 | one image, two commands; no upstream feed unless `AIS_PRIMARY_URL`/`AIS_BATAM_URL` |
+| `aisits-telemetry` | `aisits/telemetry:stack` | 3005 | MQTT through `mqtt://nats:1883` |
+| `aisits-emission` | `aisits/emission:stack` | 3006 | `EMISSION_WEATHER_ENABLED=false` without internet |
+| `aisits-surveillance` | `aisits/surveillance:stack` | 3007 | |
+| `aisits-notification` | `aisits/notification:stack` | 3008 | e-mail to Mailpit, realtime `/ws` |
+| `aisits-geo` | `aisits/geo:stack` | 3009 | |
+| `aisits-safety` | `aisits/safety:stack` | 3011 | |
+| `aisits-web` | `aisits/web:stack` | — (8080 inside) | nginx with the SPA, reached through the gateway only |
+
+- **Images** — `docker/Dockerfile` builds from the repository root and the pnpm workspace, so
+  the `@darmawanweb` packages come from `packages/ais-its-contracts` and no registry token is
+  needed. One install and one compilation of all services are shared by every image; each
+  service image then gets a filtered production install (`pnpm install --prod --filter
+  {./services/<name>}...`) with the service, the built kit and contracts, and its migrations,
+  data and seeds (`/repo/services/<name>`, user `node`). The repositories' own Dockerfiles stay
+  for their CI (registry packages, GHCR images).
+- **Configuration** — spec §4 with development-only defaults, the §3 hostnames and the role
+  passwords of `postgres/bootstrap.sql` (`<SCHEMA>_SVC_PASSWORD` in `compose/.env`, the same
+  variables Postgres applies). `NODE_ENV=development`, JSON logs, traces to
+  `observability:4318`; the collector scrapes the containers (`otelcol-aisits.stack.yaml`).
+  Every `${VAR:-default}` of the overlay can be set in `compose/.env` (e.g. `INTERNAL_TOKEN`,
+  `AUTH_KEY_ENCRYPTION_SECRET`, `BOOTSTRAP_ADMIN_EMAIL`/`_PASSWORD`, `STACK_LOG_LEVEL`).
+- **Start-up** — every service applies its migrations at start (`DB_MIGRATE_ON_BOOT=true`, the
+  READMEs' default) after Postgres, NATS and Valkey are healthy; the others wait for auth.
+  Healthy = `GET /health/ready` (database, NATS consumers, Valkey). Service ports are published
+  on `127.0.0.1` for `/docs` and direct calls; `/metrics` and `/internal` stay off the gateway.
+- **Memory** — limits 256–512 MiB per service, 64 MiB for nginx; measured at idle right
+  after `stack:up`: ~120 MiB per service process, ~2.2 GiB for the whole stack (infra + 10
+  processes + web).
+
+### Seeding (first run)
+
+`pnpm stack:seed` (run by `stack:up`; idempotent, safe to repeat) executes inside the running
+containers what the service READMEs prescribe for a new installation:
+
+| What | Command | Source |
+|---|---|---|
+| platform admin (`super_admin`) | none: auth creates it on an empty database from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` (dev default `admin@ais-its.local` / `ChangeMe123!`) | auth README, Configuration |
+| IMO ship types, fuels, case-study engines/formula/ports | `docker compose … exec fleet node dist/seed.js` | fleet README, Seeds |
+| MVP pipeline corridor and Batam transhipment area (global zones) | `… exec geo node dist/seed.js` | geo README, Seeds |
+| historical illegal-fishing apprehensions | `… exec surveillance node dist/seed.js` | surveillance README |
+| CII reduction factors | none: emission's migrations | emission README |
+
+Optional demo data (organizations, one user per role, two API keys, printed once):
+`docker compose -f compose/docker-compose.yml -f compose/docker-compose.stack.yml exec auth node
+dist/seed-demo.js`.
+
+### Building behind a proxy
+
+The image builds download pnpm (corepack) and the npm packages. Behind a TLS-intercepting proxy
+give the build its CA bundle and, if the proxy is only reachable from the host network, that
+network — as environment variables, never in a file of the repository:
+
+```bash
+AISITS_BUILD_CA=/path/to/ca-bundle.crt AISITS_BUILD_NETWORK=host pnpm stack:up
+```
+
+`AISITS_BUILD_CA` becomes the optional BuildKit secret `ca` (`NODE_EXTRA_CA_CERTS` during the
+build only; empty = none), `AISITS_BUILD_NETWORK` the build network (`default`, `host`).
 
 ## PostgreSQL
 
@@ -256,10 +338,10 @@ explicit priorities (blocked 1000 › sub-routes 300 › §12 rows 200 › `/` 1
   access-logged at all.
 
 Upstreams: `GATEWAY_UPSTREAMS=host` (default) sends requests to the `pnpm dev` processes on the
-host; `GATEWAY_UPSTREAMS=stack` to containers on the `aisits` network named after their §3
-hostname (`auth:3001`, …, `web:8080`) — the stack mode of spec §16 (`pnpm stack:up`). The
-compose file that containerises the services and the web app belongs with them; it joins the
-external network `aisits` and sets this variable. The file provider watches the directory:
+host; `stack` to containers on the `aisits` network named after their §3 hostname
+(`auth:3001`, …, `web:8080`) — the stack mode of spec §16 (`pnpm stack:up`), whose overlay
+`compose/docker-compose.stack.yml` sets it on the gateway (see [Stack mode](#stack-mode)).
+The file provider watches the directory:
 route edits are live. Keep `helm/ais-its-platform/values.yaml` (`gateway.routes`) in sync;
 `infra/scripts/routes-test.sh` checks the table end to end against an echo backend.
 
@@ -367,4 +449,9 @@ error every few seconds. MongoDB is published on 27017 for the legacy data migra
 | `post_start` not supported | Upgrade Docker Compose to ≥ 2.30. |
 | `legacy-be` fails to build | `legacy/be/Dockerfile` is missing (provided by the MVP API repository). |
 | `/api/v1` writes from the browser answer 403 | The page's origin is not in `LEGACY_ALLOWED_ORIGINS` (Helm: `global.env.CORS_ORIGINS`). |
+| `pnpm stack:up` fails in `corepack install` / `pnpm install` with a TLS or network error | Behind a proxy: set `AISITS_BUILD_CA` (and `AISITS_BUILD_NETWORK=host`), see [Building behind a proxy](#building-behind-a-proxy). |
+| `pnpm stack:up` ends with `dependency failed to start` / a container `unhealthy` | `pnpm stack:logs -- <service>`: usually a migration or configuration error printed at boot (the service refuses to start and lists every problem). |
+| `port is already allocated` on 3001–3011 in stack mode | The `pnpm dev` processes still run on the host; stop them (stack and dev mode use the same ports). |
+| Gateway 502 right after `stack:up` / after `stack:down` and `pnpm dev` | The gateway still has the other mode's upstreams: `pnpm stack:down` then `pnpm infra:up` (dev), or `pnpm stack:up` (stack) recreates it. |
+| Map without background tiles in stack mode | The default OSM/satellite tiles need internet; set `WEB_MAP_STYLE_URL` / `WEB_MAP_OSM_TILES_URL` for a local tile server. |
 | Reset everything | `docker compose -f infra/compose/docker-compose.yml --profile tiles --profile legacy down -v` |

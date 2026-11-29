@@ -2061,7 +2061,7 @@
           "id": "Viskositas kinematik air laut (sekitar 15 derajat C)",
           "en": "Seawater kinematic viscosity (about 15 deg C)"
         },
-        "value": 0.000001188,
+        "value": 1.188e-06,
         "unit": "m2/s",
         "referenceIds": [
           "ittc-7-5-02-01-03-water-properties"
@@ -4820,7 +4820,7 @@
           "id": "Total bahan bakar seed",
           "en": "Seed total fuel"
         },
-        "value": 0.000050422914506580244,
+        "value": 5.0422914506580244e-05,
         "unit": "t",
         "referenceIds": [
           "legacy-mvp-backend"
@@ -9292,7 +9292,7 @@
         "referenceIds": [
           "ietf-rfc-6238"
         ],
-        "needsCitation": false
+        "needsCitation": true
       },
       {
         "symbol": "\\lvert K\\rvert",
@@ -9305,7 +9305,7 @@
         "referenceIds": [
           "ietf-rfc-4226"
         ],
-        "needsCitation": false
+        "needsCitation": true
       },
       {
         "symbol": "T_0",
@@ -9331,10 +9331,10 @@
     },
     "legacy": [],
     "status": "implemented",
-    "needsCitation": false,
+    "needsCitation": true,
     "notes": {
-      "id": "Rahasia 160 bit seperti dianjurkan RFC 4226 R6; jendela ±1 langkah mengikuti anjuran jeda jaringan RFC 6238 §5.2 (dilihat pada draft terakhir). URI provisioning mengikuti format otpauth Google Authenticator (issuer \"AIS Maritime Intelligence\").",
-      "en": "160-bit secret as RFC 4226 R6 recommends; the ±1 step window follows the network-delay recommendation of RFC 6238 section 5.2 (seen in the final draft). The provisioning URI follows the otpauth format of Google Authenticator (issuer \"AIS Maritime Intelligence\")."
+      "id": "Rahasia 160 bit seperti dianjurkan RFC 4226 R6 dan jendela ±1 langkah mengikuti anjuran jeda jaringan RFC 6238 §5.2; keduanya hanya terlihat di kutipan sekunder dan draft, bukan teks RFC, sehingga masih perlu sitasi sampai bagian itu dibaca di RFC. URI provisioning mengikuti format otpauth Google Authenticator (issuer \"AIS Maritime Intelligence\").",
+      "en": "160-bit secret as RFC 4226 R6 recommends and a ±1 step window after the network-delay recommendation of RFC 6238 section 5.2; both were seen only in secondary quotations and drafts, not in the RFC text, so they need a citation until those sections are read in the RFCs. The provisioning URI follows the otpauth format of Google Authenticator (issuer \"AIS Maritime Intelligence\")."
     }
   },
   {
