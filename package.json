@@ -27,6 +27,7 @@
     "lint": "turbo run lint --filter=!ais-its-contracts-workspace",
     "test": "turbo run test --concurrency=50% --filter=!ais-its-contracts-workspace --filter=!@darmawanweb/ais-its-nest && turbo run test:unit --filter=@darmawanweb/ais-its-nest",
     "test:int": "turbo run test:int --filter=!ais-its-contracts-workspace --concurrency=1",
+    "openapi:check": "turbo run openapi:check",
     "format": "turbo run format",
     "format:check": "turbo run format:check",
     "e2e": "pnpm --filter ais-its-platform-e2e run e2e",

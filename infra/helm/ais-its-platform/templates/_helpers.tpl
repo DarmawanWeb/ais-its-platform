@@ -61,3 +61,29 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{/*
+  NATS authentication (kit >= 0.3.2, infra/helm/README.md "Prerequisites"): with
+  NODE_ENV=production global.natsAuth must say how the services authenticate —
+  "secret" (per-service NATS_USER/NATS_PASSWORD, NATS_TOKEN, NATS_CREDS_FILE or
+  NATS_NKEY_SEED in their Secrets; the render cannot read Secrets) or "none"
+  together with NATS_ALLOW_ANONYMOUS=true (a bus protected otherwise). An unset
+  value fails the render instead of deploying services that anyone on the bus
+  can impersonate.
+*/}}
+{{- define "ais-its-platform.checkNatsAuth" -}}
+{{- $global := .Values.global | default dict }}
+{{- $env := $global.env | default dict }}
+{{- $mode := $global.natsAuth | default "" | toString }}
+{{- if eq ($env.NODE_ENV | default "" | toString) "production" }}
+{{- if not (has $mode (list "secret" "none")) }}
+{{- fail (printf "global.natsAuth is %q: set it to \"secret\" (each service's Secret carries NATS_USER and NATS_PASSWORD, or NATS_TOKEN, NATS_CREDS_FILE or NATS_NKEY_SEED; infra/helm/README.md, Prerequisites) or to \"none\" with global.env.NATS_ALLOW_ANONYMOUS \"true\" for a bus that is protected otherwise." $mode) }}
+{{- end }}
+{{- if and (eq $mode "none") (ne ($env.NATS_ALLOW_ANONYMOUS | default "" | toString) "true") }}
+{{- fail "global.natsAuth is \"none\": also set global.env.NATS_ALLOW_ANONYMOUS to \"true\" (the services warn about an anonymous production bus otherwise)." }}
+{{- end }}
+{{- if and (eq $mode "secret") (eq ($env.NATS_ALLOW_ANONYMOUS | default "" | toString) "true") }}
+{{- fail "global.natsAuth is \"secret\" but global.env.NATS_ALLOW_ANONYMOUS is \"true\": remove NATS_ALLOW_ANONYMOUS." }}
+{{- end }}
+{{- end }}
+{{- end }}

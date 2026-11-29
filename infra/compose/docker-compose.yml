@@ -36,13 +36,16 @@ x-host-access: &host-access
   extra_hosts:
     - "host.docker.internal:host-gateway"
 
+# Backing images with a floating tag are pinned by digest (`tag@sha256:…`, the tag kept for
+# readers): a rebuild or a new machine gets exactly the tested image. Dependabot
+# (.github/dependabot.yml, docker-compose) proposes digest and version updates.
 services:
   # ---------------------------------------------------------------------------
   # PostgreSQL 17 + TimescaleDB + PostGIS (spec §6)
   # ---------------------------------------------------------------------------
   postgres:
     <<: *service
-    image: timescale/timescaledb-ha:pg17
+    image: timescale/timescaledb-ha:pg17@sha256:e8e86fbec1c92f2710edc62c5676c1c92daf4ac4b6c123b96ae952028ea562f3
     container_name: aisits-postgres
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}   # superuser "postgres"
@@ -90,7 +93,7 @@ services:
   # ---------------------------------------------------------------------------
   nats:
     <<: *service
-    image: nats:2.12-alpine
+    image: nats:2.12-alpine@sha256:b270f5e2428354c0335612694d7dd2fb588148e567a5757fdff325ef9c9332e6
     container_name: aisits-nats
     command: ["nats-server", "--config", "/etc/nats/nats.conf"]
     environment:
@@ -119,7 +122,7 @@ services:
   # ---------------------------------------------------------------------------
   valkey:
     <<: *service
-    image: valkey/valkey:8-alpine
+    image: valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
     container_name: aisits-valkey
     # AOF persistence; evict only keys that carry a TTL (caches, throttling
     # windows) if the dev memory cap is ever reached.
@@ -221,7 +224,7 @@ services:
   # ---------------------------------------------------------------------------
   gateway:
     <<: [*service, *host-access]
-    image: traefik:v3.5
+    image: traefik:v3.5@sha256:16acb89c6db341182970d6fdafece31303b0a380a8ed7aa51682e225229bf1d2
     container_name: aisits-gateway
     # `legacy` reaches legacy-be, which nothing else may reach (see there).
     networks: [aisits, legacy]
@@ -320,7 +323,7 @@ services:
   # ---------------------------------------------------------------------------
   mongo:
     <<: *service
-    image: mongo:7
+    image: mongo:7@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1
     container_name: aisits-mongo
     profiles: [legacy]
     networks: [aisits, legacy]         # aisits: the legacy data migration (spec §1)

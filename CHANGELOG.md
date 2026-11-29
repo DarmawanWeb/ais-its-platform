@@ -8,6 +8,40 @@ the details.
 
 ## [Unreleased]
 
+### Security
+
+- **NATS authentication** (kit `@darmawanweb/ais-its-nest` 0.3.2): services can authenticate to
+  NATS (`NATS_USER`/`NATS_PASSWORD`, `NATS_TOKEN`, `NATS_CREDS_FILE`, `NATS_NKEY_SEED`, URL
+  userinfo, `NATS_TLS_CA_FILE`); before, every service needed an unauthenticated bus. The Helm
+  chart refuses a production render without `global.natsAuth` (`secret` in `values-prod.yaml`),
+  and its README lists the per-service NATS keys and `REDIS_URL` (`rediss://user:password@…`) as
+  Secret keys; `values-prod.yaml` no longer renders a credential-free `REDIS_URL`.
+- Stack mode containers run with a read-only root filesystem, `cap_drop: [ALL]` and
+  `no-new-privileges` like the Helm Pods; base images (`infra/docker/Dockerfile`,
+  `templates/nest-service`) and the floating backing images of the compose file are pinned by
+  digest, with Dependabot (`.github/dependabot.yml`) for updates.
+
+### Fixed
+
+- Helm: `TELEMETRY_MQTT_URL` / `TELEMETRY_MQTT_AUTH` set for telemetry (devices were told
+  `mqtt://localhost:1883`); the web Pod's `/etc/nginx/runtime` is writable (its runtime
+  configuration was ignored on the read-only root); empty values are no longer rendered into the
+  ConfigMaps.
+- Methodology catalog: eight method names with implementation remarks ("di frontend", "legacy",
+  "khusus v2", …) renamed for users, the remarks moved to `notes` (contracts 0.4.2).
+- `docs/PLATFORM_SPEC.md`: §1 names the web app's v2 branch (`feat/platform-v2`, as `.gitmodules`);
+  §8.4 says what `report:read` gates (the IMO DCS reports); §11 and the template no longer
+  hardcode a machine's CA path, §0 and §13.7 no longer a machine's legacy reference copy; §16
+  documents `pnpm openapi:check`. `docs/EVENTS.md` regenerated for contracts 0.4.2.
+- `LICENSE` (Private License) in the central repository, the service template and the web app.
+
+### Added
+
+- `pnpm openapi:check` (turbo): every service's committed `openapi*.json` against the kit of the
+  workspace.
+- Components: contracts 0.4.2 (`RealtimeAlert` resolution and text members,
+  `alertTypeShortLabel`), kit 0.3.2; the template pins both.
+
 ## [2.0.0] - 2026-11-29
 
 AIS Maritime Intelligence v2: the AIS-ITS-CII-SEEMP MVP rebuilt as event-driven services on

@@ -31,6 +31,13 @@ x-build: &build
 x-platform: &platform
   restart: unless-stopped
   networks: [aisits]
+  # As the Helm Pods (infra/helm/ais-its-service securityContext): read-only root
+  # filesystem with a writable /tmp, no capabilities, no privilege escalation;
+  # the images already run as USER node (uid 1000).
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
   logging:
     driver: json-file
     options: { max-size: "10m", max-file: "3" }
@@ -302,6 +309,16 @@ services:
   web:
     restart: unless-stopped
     networks: [aisits]
+    # nginx (uid 101) with a read-only root: its temp/pid files and the runtime
+    # configuration (/etc/nginx/runtime: config.js, csp.conf) are written to tmpfs.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx:uid=101,gid=101
+      - /var/run:uid=101,gid=101
+      - /etc/nginx/runtime:uid=101,gid=101
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

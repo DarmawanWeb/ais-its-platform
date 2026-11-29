@@ -171,6 +171,12 @@ stack:down`, then `pnpm infra:up` (the gateway is recreated with `host` upstream
 | `aisits-safety` | `aisits/safety:stack` | 3011 | |
 | `aisits-web` | `aisits/web:stack` | — (8080 inside) | nginx with the SPA, reached through the gateway only |
 
+- **Hardening** — as the Helm Pods: every container runs with a read-only root filesystem
+  (`/tmp` on tmpfs; the web also `/var/cache/nginx`, `/var/run` and `/etc/nginx/runtime`, where
+  its runtime `config.js` and CSP are written), `cap_drop: [ALL]` and `no-new-privileges`, as the
+  images' non-root users (node uid 1000, nginx uid 101). Base images (`docker/Dockerfile`
+  `NODE_IMAGE` / `NGINX_IMAGE`) and the floating backing images of `compose/docker-compose.yml`
+  are pinned by digest; Dependabot (`.github/dependabot.yml`) proposes updates.
 - **Images** — `docker/Dockerfile` builds from the repository root and the pnpm workspace, so
   the `@darmawanweb` packages come from `packages/ais-its-contracts` and no registry token is
   needed. One install and one compilation of all services are shared by every image; each
@@ -499,8 +505,12 @@ error every few seconds. MongoDB is published on 27017 for the legacy data migra
 - **NATS** — 3-node JetStream cluster (official NATS Helm chart), streams with 3 replicas, TLS
   for clients and routes, accounts separating services (`AISITS`), devices (`DEVICES`) and
   system (see the commented section of `nats/nats.conf`), MQTT on 8883 with TLS and one user
-  per device.
-- **Valkey** — managed Valkey/Redis or Valkey with Sentinel, ACL user + TLS (`rediss://`). It
+  per device. Each service connects as its own user (kit ≥ 0.3.2): `NATS_USER` + `NATS_PASSWORD`
+  (or `NATS_TOKEN`, `NATS_CREDS_FILE`, `NATS_NKEY_SEED`) from its Secret, `NATS_TLS_CA_FILE` for
+  a private CA; the Helm chart refuses a production render without `global.natsAuth`
+  ([helm/README.md](helm/README.md#prerequisites)).
+- **Valkey** — managed Valkey/Redis or Valkey with Sentinel, ACL user + TLS (`rediss://`), the
+  `REDIS_URL` with the user's password in the shared Secret (never in a ConfigMap). It
   holds caches, throttling windows and last AIS positions: availability matters more than
   durability.
 - **S3** — any S3: private `vessel-photos` bucket, public access blocked, server-side encryption,

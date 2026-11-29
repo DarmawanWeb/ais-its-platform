@@ -7,7 +7,14 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!**/*.spec.ts", "!**/*.test.ts", "!test/**", "!e2e/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.md",
+        "!**/*.spec.ts",
+        "!**/*.test.ts",
+        "!test/**",
+        "!e2e/**"
+      ],
       "outputs": ["dist/**"],
       "env": ["VITE_*"]
     },
@@ -54,6 +61,11 @@
     },
     "e2e": {
       "cache": false
+    },
+    "openapi:check": {
+      "dependsOn": ["build"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!test/**"],
+      "outputs": []
     }
   }
 }

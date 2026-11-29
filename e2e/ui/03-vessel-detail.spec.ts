@@ -63,17 +63,18 @@ test('vessel detail: registry search, tabs with live data, and the track on the 
   const toMap = page.getByRole('link', { name: /Lintasan di peta/ });
   await expect(toMap).toHaveAttribute(
     'href',
-    new RegExp(`/map\\?vessel=${voyager.mmsi}`),
+    new RegExp(`/map\\?vessel=${voyager.mmsi}.*&track=1`),
   );
   await toMap.click();
 
   const panel = page.getByTestId('vessel-panel');
   await expect(panel.getByTestId('vessel-panel-name')).toHaveText(voyager.name);
-  // The link opens the panel with the track shown (or the toggle shows it).
+  // The link (track=1) opens the panel with the track shown and framed in the free part of the map.
+  await expect(panel.getByTestId('track-toggle')).toBeChecked();
   const time = panel.getByTestId('track-time');
-  if (!(await time.isVisible()))
-    await panel.getByTestId('track-toggle').click();
   await expect(time).toBeVisible();
+  // The track is framed once it is loaded (TrackFit, about 0.8 s of camera animation).
+  await page.waitForTimeout(1500);
   const end = await time.textContent();
   await panel.getByTestId('track-slider').focus();
   await page.keyboard.press('Home');

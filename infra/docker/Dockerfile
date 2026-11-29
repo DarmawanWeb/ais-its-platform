@@ -20,8 +20,8 @@
 # network the proxy needs, e.g. `--network host --secret id=ca,src=/path/ca.crt`
 # (compose: AISITS_BUILD_CA and AISITS_BUILD_NETWORK, see infra/README.md).
 
-ARG NODE_IMAGE=node:24-alpine
-ARG NGINX_IMAGE=nginx:1.29-alpine
+ARG NODE_IMAGE=node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+ARG NGINX_IMAGE=nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
 
 # --- base: Node.js with the pnpm of the root package.json "packageManager" -------
 FROM ${NODE_IMAGE} AS base

@@ -13,8 +13,16 @@ global:
   # -- Release tag applied to every platform image without an explicit image.tag.
   imageTag: ""
   imagePullSecrets: []
-  # -- Secret with variables shared by all services (INTERNAL_TOKEN).
+  # -- Secret with variables shared by all services (INTERNAL_TOKEN; in production
+  # also REDIS_URL with the Valkey ACL user: rediss://user:password@valkey:6380).
   existingSecret: ais-its-shared
+  # -- How the services authenticate to NATS (kit >= 0.3.2, accounts of
+  # infra/nats/nats.conf). "secret": every service's Secret carries its own
+  # NATS_USER + NATS_PASSWORD (or NATS_TOKEN, NATS_CREDS_FILE, NATS_NKEY_SEED);
+  # "none": no credentials, only for a bus protected otherwise (network policy,
+  # mesh mTLS) — set env NATS_ALLOW_ANONYMOUS: "true" with it. Required (the render
+  # fails otherwise) when NODE_ENV is production (checks.yaml).
+  natsAuth: ""
   # -- Common environment (spec §4); in-cluster hostnames of the backing services.
   env:
     NODE_ENV: production
@@ -25,6 +33,9 @@ global:
     # The external NATS (JetStream, >= 2.11) MUST allow max_payload >= 4MB like
     # infra/nats/nats.conf: services log a warning at connect when it is lower and
     # refuse to publish larger messages (zone snapshots reach ~1.5 MB).
+    # Credentials never go here (ConfigMap): NATS_USER/NATS_PASSWORD … per service
+    # (natsAuth: secret), REDIS_URL with a password in the shared Secret, which
+    # envFrom applies after this ConfigMap (it wins).
     NATS_URL: nats://nats:4222
     REDIS_URL: redis://valkey:6379
     AUTH_JWKS_URL: http://auth:3001/.well-known/jwks.json
@@ -125,7 +136,13 @@ telemetry:
   env:
     DATABASE_SCHEMA: telemetry
     TELEMETRY_ACTIVE_WINDOW_MIN: "10"
-  # DATABASE_URL
+    # The MQTT endpoint devices connect to, as GET /telemetry/devices/:id/connection
+    # tells administrators (telemetry README; the default mqtt://localhost:1883 is
+    # only right on a developer machine and logs a warning at boot in production).
+    TELEMETRY_MQTT_URL: mqtts://mqtt.ais-its.example.com:8883
+    # How the broker authenticates devices: password (one broker user per device) or none.
+    TELEMETRY_MQTT_AUTH: password
+  # DATABASE_URL (and NATS_USER / NATS_PASSWORD with global.natsAuth: secret)
   existingSecret: ais-its-telemetry
 
 # --- emission:3006 (spec §13.5) ----------------------------------------------
@@ -237,7 +254,10 @@ web:
     startup: { enabled: false }
   metrics:
     enabled: false
-  writablePaths: [/tmp, /var/cache/nginx, /var/run]
+  # /etc/nginx/runtime: config.js and csp.conf written at start (ais-its-web
+  # docker/40-runtime-config.sh); without it the VITE_* runtime configuration of
+  # the Pod would be ignored on the read-only root filesystem.
+  writablePaths: [/tmp, /var/cache/nginx, /var/run, /etc/nginx/runtime]
   resources:
     requests: { cpu: 20m, memory: 32Mi }
     limits: { memory: 128Mi }

@@ -1,0 +1,40 @@
+# Updates of the central repository's own pins (docs/PLATFORM_SPEC.md §11): base
+# images of the shared Dockerfile, the backing images of the compose files (pinned
+# by digest) and the GitHub Actions. The submodules have their own dependabot.yml.
+version: 2
+
+updates:
+  - package-ecosystem: docker
+    directory: /infra/docker
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: docker
+    directory: /templates/nest-service
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: docker-compose
+    directory: /infra/compose
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci

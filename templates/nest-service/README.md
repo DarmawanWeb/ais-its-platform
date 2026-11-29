@@ -98,6 +98,8 @@ service refuses to start on invalid values and prints every problem.
 | `DATABASE_URL` | `postgres://__SCHEMA___svc:__SCHEMA___svc@localhost:5432/aisits` | required in production |
 | `DATABASE_SCHEMA` | `__SCHEMA__` | `search_path=__SCHEMA__,public` |
 | `NATS_URL` | `nats://localhost:4222` | comma separated list allowed |
+| `NATS_USER` / `NATS_PASSWORD` | unset | NATS credentials (secret; or `NATS_TOKEN`, `NATS_CREDS_FILE`, `NATS_NKEY_SEED`); production: required (warning at boot otherwise, unless `NATS_ALLOW_ANONYMOUS=true`) |
+| `NATS_TLS_CA_FILE` | unset | CA bundle of the NATS server certificate (`tls://` URLs) |
 | `AUTH_JWKS_URL` | `http://localhost:3001/.well-known/jwks.json` | access tokens are verified locally |
 | `INTERNAL_TOKEN` | `dev-internal-token-change-me` | ≥ 16 characters in production |
 | `TRUSTED_PROXIES` | `loopback,linklocal,uniquelocal` | production: the gateway's address or CIDR only (warning at boot otherwise) |
@@ -238,3 +240,8 @@ No methods yet.
 
 Conventional commits (commitlint), lint-staged on commit (Husky). CI runs format, lint, typecheck,
 unit and integration tests, build, the `openapi.json` freshness check and the image build.
+
+## License
+
+Private License ([LICENSE](LICENSE)); `package.json` declares `UNLICENSED`. Use and modification
+are restricted to authorized users only.

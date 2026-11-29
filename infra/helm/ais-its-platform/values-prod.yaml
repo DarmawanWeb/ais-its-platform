@@ -17,11 +17,18 @@ global:
   # images: coming from the 0.1.0 release, follow "Upgrading from the 0.1.0
   # release" in infra/helm/README.md (notification first).
   imageTag: "0.2.0"
-  existingSecret: ais-its-shared         # INTERNAL_TOKEN
+  existingSecret: ais-its-shared         # INTERNAL_TOKEN, REDIS_URL (rediss://user:password@…)
+  # Per-service NATS users (infra/nats/nats.conf accounts): NATS_USER + NATS_PASSWORD
+  # in each service's Secret (infra/helm/README.md, Prerequisites).
+  natsAuth: secret
   env:
-    # Use tls://… once the NATS cluster serves TLS (infra/nats/nats.conf, production).
+    # Use tls://… once the NATS cluster serves TLS (infra/nats/nats.conf, production);
+    # a private CA: NATS_TLS_CA_FILE with the bundle mounted (extraVolumes).
     NATS_URL: nats://nats:4222
-    REDIS_URL: redis://valkey:6379
+    # REDIS_URL with the Valkey ACL user and TLS (rediss://user:password@valkey:6380)
+    # comes from the ais-its-shared Secret only: "" drops the credential-free
+    # default of values.yaml from the ConfigMaps.
+    REDIS_URL: ""
     CORS_ORIGINS: https://ais-its.example.com
     PUBLIC_BASE_URL: https://ais-its.example.com
     OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability:4318
@@ -51,7 +58,12 @@ auth:
   env:
     BOOTSTRAP_ADMIN_EMAIL: admin@ais-its.example.com
 fleet: *http-service
-telemetry: *http-service
+telemetry:
+  <<: *http-service
+  env:
+    # The public MQTT endpoint of the devices (TLS, telemetry README "Configuration").
+    TELEMETRY_MQTT_URL: mqtts://mqtt.ais-its.example.com:8883
+    TELEMETRY_MQTT_AUTH: password
 # Stateless HTTP + transactional outbox (duplicates are harmless: the GEO stream
 # keeps one message per zone and dedups by Nats-Msg-Id).
 geo: *http-service

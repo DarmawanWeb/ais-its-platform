@@ -22,9 +22,9 @@ login, roles and multi-tenancy, and is designed to grow: new analytics (collisio
 risk, anchor dragging, spoofing, …) are added as detectors without touching the AIS pipeline.
 
 The legacy code is checked out at `legacy/be` and `apps/web` (pre-v2 history) inside the central
-repository; an untouched read-only copy lives at `/home/user/seemp-ref/{be-legacy,fe-legacy}` on the
-build machine. **Formulas and detection rules MUST keep numerical parity with the legacy code** unless
-this spec explicitly changes them (each change is listed in §15).
+repository; an untouched read-only copy of both (`be-legacy`, `fe-legacy`) is kept outside the
+repository on the build machine. **Formulas and detection rules MUST keep numerical parity with the
+legacy code** unless this spec explicitly changes them (each change is listed in §15).
 
 ---
 
@@ -47,10 +47,14 @@ Multi-repo with one central repository. GitHub owner: `DarmawanWeb`. The three M
 | `services/safety` | `ais-its-safety-service` | service (navigational safety detectors) | `ghcr.io/darmawanweb/ais-its-safety-service` |
 | `services/surveillance` | `ais-its-surveillance-service` | service (illegal-activity detectors) | `ghcr.io/darmawanweb/ais-its-surveillance-service` |
 | `services/notification` | `ais-its-notification-service` | service (alerts, e-mail, realtime) | `ghcr.io/darmawanweb/ais-its-notification-service` |
-| `apps/web` | `ais-its-web` (formerly `ais-its-cii-seemp-fe`; MVP on branch `mvp-version`, v2 on `main`) | web app | `ghcr.io/darmawanweb/ais-its-web` |
+| `apps/web` | `ais-its-web` (formerly `ais-its-cii-seemp-fe`; MVP on branch `mvp-version` (the repository's default branch), v2 on `feat/platform-v2` until it is merged into a new `main`) | web app | `ghcr.io/darmawanweb/ais-its-web` |
 | `legacy/be` | `ais-its-mvp-api` (formerly `ais-its-cii-seemp-be`; branch `fix/phase-0-hardening`) | MVP API `/api/v1` until cut-over | `ghcr.io/darmawanweb/ais-its-mvp-api` |
 
 Submodules use **relative URLs** (`../ais-its-auth-service.git`) so SSH and HTTPS clones both work.
+Each submodule's `branch` in `.gitmodules` is the branch named in the table (`main`, except
+`apps/web` on `feat/platform-v2` and `legacy/be` on `fix/phase-0-hardening`), so `git submodule
+update --remote` follows it. When v2 of the web app is merged into `main` of `ais-its-web`, change
+this table and `.gitmodules` together.
 
 Shared packages are published to **GitHub Packages** (`https://npm.pkg.github.com`, scope
 `@darmawanweb`). Inside the central repository they are consumed through the pnpm workspace, so local
@@ -438,7 +442,7 @@ Permissions (constants in contracts, `ROLE_PERMISSIONS` map):
 | `org:manage` (all orgs) | ✓ | | | | |
 | `api_key:manage` (own org) | ✓ | ✓ | | | |
 | `audit:read` (own org; super_admin all) | ✓ | ✓ | | | |
-| `report:read` | ✓ | ✓ | ✓ | | |
+| `report:read` (IMO DCS reports: `GET /emission/vessels/{mmsi}/dcs`, `GET /emission/fleet/dcs`) | ✓ | ✓ | ✓ | | |
 
 ### 8.5 Tenancy rules
 
@@ -557,9 +561,9 @@ openapi.json
 - Dockerfiles install dependencies with BuildKit secrets only: `npmrc` (registry auth, required for
   `@darmawanweb` packages) and an OPTIONAL `ca` secret holding an extra CA bundle for TLS-intercepting
   proxies (`--mount=type=secret,id=ca,target=/tmp/build-ca.crt,required=false` and
-  `NODE_EXTRA_CA_CERTS=/tmp/build-ca.crt` when the file exists). On the build VM use
-  `DOCKER_BUILDKIT=1 docker build --network host --secret id=npmrc,src=$HOME/.npmrc --secret id=ca,src=/root/.ccr/ca-bundle.crt …`;
-  CI passes only `npmrc`.
+  `NODE_EXTRA_CA_CERTS=/tmp/build-ca.crt` when the file exists). Behind such a proxy use
+  `DOCKER_BUILDKIT=1 docker build --network host --secret id=npmrc,src=$HOME/.npmrc --secret id=ca,src=/path/to/ca-bundle.crt …`
+  (the path of the proxy's CA bundle; never commit a machine-specific path); CI passes only `npmrc`.
 
 ---
 
@@ -822,7 +826,7 @@ Endpoints:
 
 Responsibilities: **navigational safety analytics** built on the Detector SDK (§18). Detectors:
 - **ews** — pipeline Early Warning System with exact parity to legacy `checkShipStatus`
-  (`/home/user/seemp-ref/be-legacy/src/utils/calculate-ews.ts`): when `predictedNavstatus = 1`
+  (`legacy/be/src/utils/calculate-ews.ts`): when `predictedNavstatus = 1`
   (predicted at anchor) and the distance to a `pipeline` zone line is < 500 m → status 0 (danger,
   `critical`), < 1 750 m → status 1 (warning, `warning`), else 3 (safe). Pipelines come from the GEO
   projection (all active `pipeline` zones, not a file). Alerts `ews` on transitions to warning/danger
@@ -992,6 +996,9 @@ pnpm new:service      # scaffold a new service from templates/nest-service
   the root only; `pnpm bootstrap` replaces a member's standalone `node_modules`.
 - Root tasks run through turbo (`turbo.json`): `build`, `typecheck`, `lint` and `test` depend on
   `^build`; `pnpm test` runs unit tests only (`pnpm test:int` the testcontainers suites).
+  `pnpm openapi:check` builds every service and compares its committed `openapi*.json` with the
+  document the workspace's kit generates: run it with the other root checks, so a document cannot
+  drift from the kit the stack runs (the services' own CI checks it against their lockfile).
 - Stack mode = `infra/compose/docker-compose.yml` + `docker-compose.stack.yml` (project
   `aisits`, gateway upstreams `stack`); its images are built from the workspace by
   `infra/docker/Dockerfile` (no registry token). Details: `infra/README.md`.
