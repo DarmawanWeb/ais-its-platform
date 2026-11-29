@@ -122,7 +122,7 @@ services:
   # ---------------------------------------------------------------------------
   valkey:
     <<: *service
-    image: valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+    image: valkey/valkey:9-alpine@sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742
     container_name: aisits-valkey
     # AOF persistence; evict only keys that carry a TTL (caches, throttling
     # windows) if the dev memory cap is ever reached.
