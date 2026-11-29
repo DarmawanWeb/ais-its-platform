@@ -8,12 +8,16 @@ test('platform admin signs in and opens the live map', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Masuk ke konsol' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Masuk ke konsol' }),
+  ).toBeVisible();
   await page.getByLabel('Email').fill(ADMIN.email);
   await page.getByLabel('Kata sandi', { exact: true }).fill(ADMIN.password);
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard Armada' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dashboard Armada' }),
+  ).toBeVisible();
 
   await page.goto('/map');
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();

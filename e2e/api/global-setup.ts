@@ -25,11 +25,17 @@ async function unusedMmsiBlock(token: string): Promise<number> {
     const block = 520_000_000 + randomInt(0, 100_000) * 100;
     const mmsis = Array.from({ length: 100 }, (_, i) => block + i);
     const vessels = expectStatus(
-      await request('GET', '/api/v2/vessels', { token, query: { mmsi: mmsis, pageSize: 100 } }),
+      await request('GET', '/api/v2/vessels', {
+        token,
+        query: { mmsi: mmsis, pageSize: 100 },
+      }),
       200,
     ).body as { data: unknown[] };
     const latest = expectStatus(
-      await request('GET', '/api/v2/ais/latest', { token, query: { mmsi: mmsis } }),
+      await request('GET', '/api/v2/ais/latest', {
+        token,
+        query: { mmsi: mmsis },
+      }),
       200,
     ).body as unknown[];
     if (vessels.data.length === 0 && latest.length === 0) return block;
@@ -37,9 +43,16 @@ async function unusedMmsiBlock(token: string): Promise<number> {
   throw new Error('no unused MMSI block found');
 }
 
-async function createOrg(token: string, name: string, kind: OrgInfo['kind']): Promise<OrgInfo> {
+async function createOrg(
+  token: string,
+  name: string,
+  kind: OrgInfo['kind'],
+): Promise<OrgInfo> {
   const response = expectStatus(
-    await request('POST', '/api/v2/organizations', { token, body: { name, kind } }),
+    await request('POST', '/api/v2/organizations', {
+      token,
+      body: { name, kind },
+    }),
     201,
   );
   return { id: response.body.id, name, kind };
@@ -61,9 +74,13 @@ async function inviteAndAccept(
     }),
     201,
   );
-  const mail = await waitForMail(email, (m) => /accept-invite/.test(`${m.Text}${m.HTML}`));
+  const mail = await waitForMail(email, (m) =>
+    /accept-invite/.test(`${m.Text}${m.HTML}`),
+  );
   expectStatus(
-    await request('POST', '/api/v2/auth/password/reset', { body: { token: linkToken(mail), password } }),
+    await request('POST', '/api/v2/auth/password/reset', {
+      body: { token: linkToken(mail), password },
+    }),
     204,
   );
   const session = await login(email, password);
@@ -78,7 +95,9 @@ async function inviteAndAccept(
   };
 }
 
-export default async function setup(project: TestProject): Promise<() => Promise<void>> {
+export default async function setup(
+  project: TestProject,
+): Promise<() => Promise<void>> {
   const started = new Date();
   // Run id: time plus randomness (names, e-mails and codes unique per run).
   const runId = `e2e${started.toISOString().slice(2, 16).replace(/[-:T]/g, '')}${randomBytes(2).toString('hex')}`;
@@ -107,9 +126,13 @@ export default async function setup(project: TestProject): Promise<() => Promise
     ['authority', 'authority', orgs.authority],
   ];
   const invited = await Promise.all(
-    invitations.map(([key, role, org]) => inviteAndAccept(adminToken, key, role, org, runId, password)),
+    invitations.map(([key, role, org]) =>
+      inviteAndAccept(adminToken, key, role, org, runId, password),
+    ),
   );
-  const users = Object.fromEntries(invited.map((user) => [user.key, user])) as Record<RoleKey, UserInfo>;
+  const users = Object.fromEntries(
+    invited.map((user) => [user.key, user]),
+  ) as Record<RoleKey, UserInfo>;
   users.superAdmin = {
     key: 'superAdmin',
     role: 'super_admin',
@@ -120,17 +143,27 @@ export default async function setup(project: TestProject): Promise<() => Promise
     token: adminToken,
   };
 
-  const key = expectStatus(
+  const createdKey = expectStatus(
     await request('POST', '/api/v2/api-keys', {
       token: adminToken,
-      body: { name: `${runId} AIS feed`, scopes: ['ais:ingest'], orgId: platformOrgId },
+      body: {
+        name: `${runId} AIS feed`,
+        scopes: ['ais:ingest'],
+        orgId: platformOrgId,
+      },
     }),
     201,
-  ).body.apiKey.key as string;
+  ).body.apiKey as { id: string; key: string };
+  const key = createdKey.key;
 
   const pick = async (path: string, code: string) => {
-    const page = expectStatus(await request('GET', path, { token: adminToken, query: { pageSize: 100 } }), 200)
-      .body as { data: { id: string; code: string }[] };
+    const page = expectStatus(
+      await request('GET', path, {
+        token: adminToken,
+        query: { pageSize: 100 },
+      }),
+      200,
+    ).body as { data: { id: string; code: string }[] };
     const row = page.data.find((r) => r.code === code);
     if (!row) throw new Error(`${path}: no ${code} (run pnpm stack:seed)`);
     return row.id;
@@ -153,7 +186,10 @@ export default async function setup(project: TestProject): Promise<() => Promise
     runId,
     startedAt: started.toISOString(),
     mmsiBase,
-    areaOrigin: { lat: -4.6 + randomInt(0, 1000) / 10_000, lon: 107.5 + randomInt(0, 1000) / 10_000 },
+    areaOrigin: {
+      lat: -4.6 + randomInt(0, 1000) / 10_000,
+      lon: 107.5 + randomInt(0, 1000) / 10_000,
+    },
     platformOrgId,
     orgs,
     users,
@@ -161,9 +197,16 @@ export default async function setup(project: TestProject): Promise<() => Promise
     reference,
   };
   project.provide('world', world);
-  console.log(`e2e run ${runId}: MMSIs ${mmsiBase}–${mmsiBase + 99}, organizations ${orgs.a.id} / ${orgs.b.id} / ${orgs.authority.id}`);
+  console.log(
+    `e2e run ${runId}: MMSIs ${mmsiBase}–${mmsiBase + 99}, organizations ${orgs.a.id} / ${orgs.b.id} / ${orgs.authority.id}`,
+  );
 
   return async () => {
     await upstream?.close();
+    // The run's ingest key must not outlive it (the platform admin's token may have expired).
+    const session = await login(config.admin.email, config.admin.password);
+    await request('DELETE', `/api/v2/api-keys/${createdKey.id}`, {
+      token: session.accessToken,
+    });
   };
 }

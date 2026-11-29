@@ -9,7 +9,9 @@
     "e2e": "vitest run && playwright test",
     "e2e:api": "vitest run",
     "e2e:ui": "playwright test",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@darmawanweb/ais-its-contracts": "workspace:*"
@@ -18,6 +20,7 @@
     "@playwright/test": "1.63.0",
     "@types/node": "^24.19.2",
     "mqtt": "^5.16.1",
+    "prettier": "^3.10.1",
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
     "typescript": "~6.0.3",

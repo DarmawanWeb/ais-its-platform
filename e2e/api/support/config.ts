@@ -25,7 +25,10 @@ export const config = {
     email: env('E2E_ADMIN_EMAIL', 'admin@ais-its.local'),
     password: env('E2E_ADMIN_PASSWORD', 'ChangeMe123!'),
   },
-  mailpitUrl: env('E2E_MAILPIT_URL', 'http://localhost:8025').replace(/\/+$/, ''),
+  mailpitUrl: env('E2E_MAILPIT_URL', 'http://localhost:8025').replace(
+    /\/+$/,
+    '',
+  ),
   mqttUrl: env('E2E_MQTT_URL', 'mqtt://localhost:1883'),
   webhookHost: env('E2E_WEBHOOK_HOST', 'host.docker.internal'),
   webhookBind: env('E2E_WEBHOOK_BIND', '0.0.0.0'),

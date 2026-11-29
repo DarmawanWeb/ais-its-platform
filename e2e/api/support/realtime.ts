@@ -35,23 +35,41 @@ export class RealtimeClient {
       socket.once('connect', () => resolve(new RealtimeClient(socket)));
       socket.once('connect_error', (error: Error & { data?: unknown }) => {
         socket.close();
-        reject(Object.assign(new Error(`connect_error: ${error.message}`), { data: error.data }));
+        reject(
+          Object.assign(new Error(`connect_error: ${error.message}`), {
+            data: error.data,
+          }),
+        );
       });
     });
   }
 
   /** An acknowledged client request (`viewport:set`, `vessel:subscribe`, …). */
-  emit<T = any>(event: string, payload: unknown, timeoutMs = 10_000): Promise<T> {
-    return this.socket.timeout(timeoutMs).emitWithAck(event, payload) as Promise<T>;
+  emit<T = any>(
+    event: string,
+    payload: unknown,
+    timeoutMs = 10_000,
+  ): Promise<T> {
+    return this.socket
+      .timeout(timeoutMs)
+      .emitWithAck(event, payload) as Promise<T>;
   }
 
   /** Waits for a server event matching `match` (also one received before the call). */
-  waitFor(event: string, match: (payload: any) => boolean, what: string, timeoutMs?: number): Promise<Received> {
-    return eventually(() => this.received.find((r) => r.event === event && match(r.payload)), {
-      what: `socket event ${event} (${what})`,
-      intervalMs: 200,
-      ...(timeoutMs === undefined ? {} : { timeoutMs }),
-    });
+  waitFor(
+    event: string,
+    match: (payload: any) => boolean,
+    what: string,
+    timeoutMs?: number,
+  ): Promise<Received> {
+    return eventually(
+      () => this.received.find((r) => r.event === event && match(r.payload)),
+      {
+        what: `socket event ${event} (${what})`,
+        intervalMs: 200,
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+      },
+    );
   }
 
   events(event: string): any[] {

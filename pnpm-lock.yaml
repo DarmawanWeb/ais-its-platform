@@ -302,6 +302,9 @@ importers:
       mqtt:
         specifier: ^5.16.1
         version: 5.16.1
+      prettier:
+        specifier: ^3.10.1
+        version: 3.10.1
       socket.io:
         specifier: ^4.8.4
         version: 4.8.4

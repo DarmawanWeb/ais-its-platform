@@ -19,10 +19,13 @@ export interface ApiResponse<T = any> {
 
 export interface RequestOptions {
   readonly body?: unknown;
-  readonly query?: Record<string, string | number | boolean | readonly (string | number)[] | undefined>;
+  readonly query?: Record<
+    string,
+    string | number | boolean | readonly (string | number)[] | undefined
+  >;
   readonly headers?: Record<string, string>;
-  /** Raw body (sent as is, e.g. multipart); `body` is ignored then. */
-  readonly raw?: string | Uint8Array;
+  /** Raw body (sent as is); `body` is ignored then. */
+  readonly raw?: string;
 }
 
 function queryString(query: RequestOptions['query']): string {
@@ -50,24 +53,43 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function request<T = any>(
   method: string,
   path: string,
-  options: RequestOptions & { readonly token?: string; readonly apiKey?: string; readonly cookie?: string } = {},
+  options: RequestOptions & {
+    readonly token?: string;
+    readonly apiKey?: string;
+    readonly cookie?: string;
+  } = {},
 ): Promise<ApiResponse<T>> {
-  const url = (path.startsWith('http') ? path : `${config.baseUrl}${path}`) + queryString(options.query);
-  const headers: Record<string, string> = { accept: 'application/json', ...options.headers };
+  const url =
+    (path.startsWith('http') ? path : `${config.baseUrl}${path}`) +
+    queryString(options.query);
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    ...options.headers,
+  };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
   if (options.apiKey) headers['x-api-key'] = options.apiKey;
-  if (options.cookie !== undefined) headers.cookie = `aisits_rt=${options.cookie}`;
-  let body: string | Uint8Array | undefined = options.raw;
+  if (options.cookie !== undefined)
+    headers.cookie = `aisits_rt=${options.cookie}`;
+  let body: string | undefined = options.raw;
   if (body === undefined && options.body !== undefined) {
     body = JSON.stringify(options.body);
     headers['content-type'] ??= 'application/json';
   }
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(url, { method, headers, body, redirect: 'manual' });
+    const response = await fetch(url, {
+      method,
+      headers,
+      body,
+      redirect: 'manual',
+    });
     const text = await response.text();
     // The gateway limits anonymous credential endpoints per IP (infra/traefik):
     // wait as told, a few times, instead of failing a step on a busy minute.
-    if (response.status === 429 && attempt < 4 && /\/api\/v2\/auth\//.test(url)) {
+    if (
+      response.status === 429 &&
+      attempt < 4 &&
+      /\/api\/v2\/auth\//.test(url)
+    ) {
       const retryAfter = Number(response.headers.get('retry-after') ?? '5');
       await sleep(Math.min(Math.max(retryAfter, 1), 30) * 1000);
       continue;
@@ -99,7 +121,10 @@ export function describe(response: ApiResponse): string {
 }
 
 /** Throws with the response when its status is not the expected one. */
-export function expectStatus<T>(response: ApiResponse<T>, ...expected: number[]): ApiResponse<T> {
+export function expectStatus<T>(
+  response: ApiResponse<T>,
+  ...expected: number[]
+): ApiResponse<T> {
   if (!expected.includes(response.status)) {
     throw new Error(`expected ${expected.join('/')}: ${describe(response)}`);
   }
@@ -121,27 +146,53 @@ export class Client {
     this.credential = { ...this.credential, token };
   }
 
-  request<T = any>(method: string, path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
+  request<T = any>(
+    method: string,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<ApiResponse<T>> {
     return request<T>(method, path, { ...options, ...this.credential });
   }
 
-  get<T = any>(path: string, query?: RequestOptions['query']): Promise<ApiResponse<T>> {
+  get<T = any>(
+    path: string,
+    query?: RequestOptions['query'],
+  ): Promise<ApiResponse<T>> {
     return this.request<T>('GET', path, query === undefined ? {} : { query });
   }
 
-  post<T = any>(path: string, body?: unknown, options: RequestOptions = {}): Promise<ApiResponse<T>> {
-    return this.request<T>('POST', path, body === undefined ? options : { ...options, body });
+  post<T = any>(
+    path: string,
+    body?: unknown,
+    options: RequestOptions = {},
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>(
+      'POST',
+      path,
+      body === undefined ? options : { ...options, body },
+    );
   }
 
   put<T = any>(path: string, body?: unknown): Promise<ApiResponse<T>> {
     return this.request<T>('PUT', path, body === undefined ? {} : { body });
   }
 
-  patch<T = any>(path: string, body?: unknown, options: RequestOptions = {}): Promise<ApiResponse<T>> {
-    return this.request<T>('PATCH', path, body === undefined ? options : { ...options, body });
+  patch<T = any>(
+    path: string,
+    body?: unknown,
+    options: RequestOptions = {},
+  ): Promise<ApiResponse<T>> {
+    return this.request<T>(
+      'PATCH',
+      path,
+      body === undefined ? options : { ...options, body },
+    );
   }
 
-  delete<T = any>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
+  delete<T = any>(
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<ApiResponse<T>> {
     return this.request<T>('DELETE', path, options);
   }
 
@@ -158,23 +209,44 @@ export interface LoginResult {
 }
 
 /** Password login (MFA off): access token and refresh cookie. */
-export async function login(email: string, password: string): Promise<LoginResult> {
+export async function login(
+  email: string,
+  password: string,
+): Promise<LoginResult> {
   const response = expectStatus(
     await request('POST', '/api/v2/auth/login', { body: { email, password } }),
     200,
   );
   const body = response.body as { accessToken?: string };
-  if (!body.accessToken) throw new Error(`login of ${email} asked for MFA: ${response.text}`);
-  if (!response.refreshCookie) throw new Error(`login of ${email} set no refresh cookie`);
-  return { accessToken: body.accessToken, refreshCookie: response.refreshCookie, body };
+  if (!body.accessToken)
+    throw new Error(`login of ${email} asked for MFA: ${response.text}`);
+  if (!response.refreshCookie)
+    throw new Error(`login of ${email} set no refresh cookie`);
+  return {
+    accessToken: body.accessToken,
+    refreshCookie: response.refreshCookie,
+    body,
+  };
 }
 
 /** Refresh with the cookie (auth checks the Origin header). */
-export function refresh(cookie: string, origin: string = ORIGIN): Promise<ApiResponse> {
-  return request('POST', '/api/v2/auth/refresh', { cookie, headers: { origin } });
+export function refresh(
+  cookie: string,
+  origin: string = ORIGIN,
+): Promise<ApiResponse> {
+  return request('POST', '/api/v2/auth/refresh', {
+    cookie,
+    headers: { origin },
+  });
 }
 
 /** Logout with the cookie. */
-export function logout(cookie: string, origin: string = ORIGIN): Promise<ApiResponse> {
-  return request('POST', '/api/v2/auth/logout', { cookie, headers: { origin } });
+export function logout(
+  cookie: string,
+  origin: string = ORIGIN,
+): Promise<ApiResponse> {
+  return request('POST', '/api/v2/auth/logout', {
+    cookie,
+    headers: { origin },
+  });
 }

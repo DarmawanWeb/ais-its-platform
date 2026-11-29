@@ -9,11 +9,19 @@ import { inject } from 'vitest';
 import { Client } from './http.js';
 import type { LatLon } from './geo.js';
 
-export type RoleKey = 'superAdmin' | 'orgAdminA' | 'fleetManagerA' | 'viewerA' | 'authority' | 'orgAdminB' | 'viewerB';
+export type RoleKey =
+  | 'superAdmin'
+  | 'orgAdminA'
+  | 'fleetManagerA'
+  | 'viewerA'
+  | 'authority'
+  | 'orgAdminB'
+  | 'viewerB';
 
 export interface UserInfo {
   readonly key: RoleKey;
-  readonly role: 'super_admin' | 'org_admin' | 'fleet_manager' | 'authority' | 'viewer';
+  readonly role:
+    'super_admin' | 'org_admin' | 'fleet_manager' | 'authority' | 'viewer';
   readonly email: string;
   readonly password: string;
   readonly userId: string;
@@ -35,7 +43,11 @@ export interface World {
   /** Origin of this run's sea areas (randomly shifted per run). */
   readonly areaOrigin: LatLon;
   readonly platformOrgId: string;
-  readonly orgs: { readonly a: OrgInfo; readonly b: OrgInfo; readonly authority: OrgInfo };
+  readonly orgs: {
+    readonly a: OrgInfo;
+    readonly b: OrgInfo;
+    readonly authority: OrgInfo;
+  };
   readonly users: Readonly<Record<RoleKey, UserInfo>>;
   /** `ais:ingest` key (granted by the platform admin), used by every scenario that feeds AIS. */
   readonly aisIngestKey: string;
@@ -71,7 +83,10 @@ export interface Kit {
 export function useWorld(scenario: Scenario): Kit {
   const world = inject('world');
   const as = Object.fromEntries(
-    Object.values(world.users).map((user) => [user.key, new Client(user.key, { token: user.token })]),
+    Object.values(world.users).map((user) => [
+      user.key,
+      new Client(user.key, { token: user.token }),
+    ]),
   ) as Record<RoleKey, Client>;
   return {
     world,

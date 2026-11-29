@@ -25,10 +25,17 @@ export async function startUpstream(bind: string): Promise<UpstreamServer> {
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
-        const messages = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown[];
+        const messages = JSON.parse(
+          Buffer.concat(chunks).toString('utf8'),
+        ) as unknown[];
         for (const message of messages) io?.emit(UPSTREAM_EVENT, message);
         res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ sockets: io?.engine.clientsCount ?? 0, emitted: messages.length }));
+        res.end(
+          JSON.stringify({
+            sockets: io?.engine.clientsCount ?? 0,
+            emitted: messages.length,
+          }),
+        );
       });
       return;
     }
@@ -65,6 +72,7 @@ export async function emitUpstream(fixes: readonly Fix[]): Promise<number> {
   });
   if (!response.ok) throw new Error(`upstream emit: ${response.status}`);
   const body = (await response.json()) as { sockets: number };
-  if (body.sockets === 0) throw new Error('no ingestor is connected to the e2e Batam upstream');
+  if (body.sockets === 0)
+    throw new Error('no ingestor is connected to the e2e Batam upstream');
   return body.sockets;
 }

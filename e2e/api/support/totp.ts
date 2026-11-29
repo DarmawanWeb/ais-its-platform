@@ -25,7 +25,9 @@ function base32Decode(text: string): Buffer {
 export function totpAt(secret: string, step: number): string {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
-  const hmac = createHmac('sha1', base32Decode(secret)).update(counter).digest();
+  const hmac = createHmac('sha1', base32Decode(secret))
+    .update(counter)
+    .digest();
   const offset = hmac[hmac.length - 1]! & 0x0f;
   const binary = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
   return binary.toString().padStart(6, '0');

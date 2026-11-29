@@ -60,7 +60,11 @@ export interface TrackOptions {
 export function track(options: TrackOptions): Fix[] {
   const fixes: Fix[] = [];
   for (let i = 0; i < options.count; i++) {
-    const position = destination(options.start, options.cogDeg, travelled(options.sogKn, i * options.stepS));
+    const position = destination(
+      options.start,
+      options.cogDeg,
+      travelled(options.sogKn, i * options.stepS),
+    );
     fixes.push({
       mmsi: options.mmsi,
       time: new Date(options.from.getTime() + i * options.stepS * 1000),
@@ -85,18 +89,28 @@ export function interleave(...tracks: readonly Fix[][]): Fix[] {
 export interface IngestResult {
   readonly accepted: number;
   readonly rejected: number;
-  readonly errors: readonly { index?: number; code: string; message?: string }[];
+  readonly errors: readonly {
+    index?: number;
+    code: string;
+    message?: string;
+  }[];
 }
 
 /** `POST /api/v2/ingest/ais` with an `ais:ingest` API key (batches of ≤ 1000). */
-export async function ingest(apiKey: string, fixes: readonly Fix[]): Promise<IngestResult> {
+export async function ingest(
+  apiKey: string,
+  fixes: readonly Fix[],
+): Promise<IngestResult> {
   let accepted = 0;
   let rejected = 0;
   const errors: IngestResult['errors'][number][] = [];
   for (let i = 0; i < fixes.length; i += 1000) {
     const batch = fixes.slice(i, i + 1000).map(legacyMessage);
     const response = expectStatus(
-      await request<IngestResult>('POST', '/api/v2/ingest/ais', { apiKey, body: batch }),
+      await request<IngestResult>('POST', '/api/v2/ingest/ais', {
+        apiKey,
+        body: batch,
+      }),
       202,
     );
     accepted += response.body.accepted;
@@ -107,19 +121,42 @@ export async function ingest(apiKey: string, fixes: readonly Fix[]): Promise<Ing
 }
 
 /** Ingests and requires every report to be accepted. */
-export async function ingestAll(apiKey: string, fixes: readonly Fix[]): Promise<void> {
+export async function ingestAll(
+  apiKey: string,
+  fixes: readonly Fix[],
+): Promise<void> {
   const result = await ingest(apiKey, fixes);
   if (result.rejected > 0 || result.accepted !== fixes.length) {
-    throw new Error(`ingest: ${result.accepted}/${fixes.length} accepted: ${JSON.stringify(result.errors).slice(0, 600)}`);
+    throw new Error(
+      `ingest: ${result.accepted}/${fixes.length} accepted: ${JSON.stringify(result.errors).slice(0, 600)}`,
+    );
   }
 }
 
 /** A fix of a vessel at anchor (SOG 0.1 kn, heading unavailable): predicted at anchor by ais-pipeline. */
-export function anchored(mmsi: number, at: LatLon, time: Date, jitter = 0): Fix {
+export function anchored(
+  mmsi: number,
+  at: LatLon,
+  time: Date,
+  jitter = 0,
+): Fix {
   // Each report moves a few centimetres so the processor's 0.1 m duplicate
   // filter records it.
-  const position = destination(at, (jitter * 37) % 360, 0.5 + (jitter % 5) * 0.3);
-  return { mmsi, time, lat: position.lat, lon: position.lon, sog: 0.1, cog: 0, hdg: 511, navstatus: 1 };
+  const position = destination(
+    at,
+    (jitter * 37) % 360,
+    0.5 + (jitter % 5) * 0.3,
+  );
+  return {
+    mmsi,
+    time,
+    lat: position.lat,
+    lon: position.lon,
+    sog: 0.1,
+    cog: 0,
+    hdg: 511,
+    navstatus: 1,
+  };
 }
 
 /** A strictly increasing wall-clock timestamp per vessel (for reports sent as the test runs). */

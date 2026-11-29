@@ -145,7 +145,8 @@ same compose project `aisits`, same network and volumes. The root workspace wrap
 
 ```bash
 pnpm stack:up          # build the images, start everything, wait until healthy, seed (below)
-pnpm e2e               # Playwright smoke tests through the gateway (e2e/)
+pnpm stack:up -- --e2e # the same with the e2e overlay (see "End-to-end tests")
+pnpm e2e               # end-to-end suite through the gateway (e2e/: API scenarios, then Playwright)
 infra/scripts/smoke.sh # infrastructure checks; in stack mode also every container healthy + scraped
 pnpm stack:ps          # status · pnpm stack:logs -- auth notification (last 200 lines)
 pnpm stack:down        # remove the containers, keep the data · pnpm stack:down -- --volumes wipes it
@@ -153,7 +154,8 @@ pnpm stack:down        # remove the containers, keep the data · pnpm stack:down
 
 `scripts/stack.mjs` runs `docker compose -f compose/docker-compose.yml -f
 compose/docker-compose.stack.yml up -d --build --wait` and then `pnpm stack:seed`. Options:
-`pnpm stack:up -- --no-build` (reuse the images), `-- --no-seed`. Back to dev mode: `pnpm
+`pnpm stack:up -- --no-build` (reuse the images), `-- --no-seed`, `-- --e2e` (adds
+`compose/docker-compose.e2e.yml`, also with `AISITS_STACK_E2E=1`). Back to dev mode: `pnpm
 stack:down`, then `pnpm infra:up` (the gateway is recreated with `host` upstreams).
 
 | Container | Image (local tag) | Port | Notes |
@@ -206,6 +208,60 @@ containers what the service READMEs prescribe for a new installation:
 Optional demo data (organizations, one user per role, two API keys, printed once):
 `docker compose -f compose/docker-compose.yml -f compose/docker-compose.stack.yml exec auth node
 dist/seed-demo.js`.
+
+### End-to-end tests
+
+`pnpm e2e` (package `e2e/`) runs against a **running** stack: first the backend scenarios
+(vitest, `e2e/api/*.test.ts`), then the Playwright smoke tests of the web app
+(`e2e/tests/*.spec.mjs`); `pnpm --filter ais-its-platform-e2e e2e:api` / `e2e:ui` run one part.
+Every call goes through the gateway, the realtime socket (`/ws`), the ingestor's socket and
+upstream paths, MQTT (`localhost:1883`) and Mailpit's API — no database access. Each run
+provisions its own data through the APIs (three organizations, one user per role of spec §8.4
+invited by e-mail and accepted, an `ais:ingest` key, a free block of 100 MMSIs, sea areas in the
+Java Sea shifted per run), so the suite repeats on a stack that already holds data; it deletes
+the zones and rules it creates. The ten scenario files run in parallel (`E2E_WORKERS`, 4) and take
+about 20 s on a warm stack.
+
+| Scenario (`e2e/api/`) | What it proves |
+|---|---|
+| `01-identity` | admin login (EdDSA claims, JWKS, cookie), refresh rotation + reuse detection + Origin check, logout, wrong password, invitation and password-reset e-mails, MFA (TOTP), switch-org, `/me` permissions per role, a role × service matrix (25 probes), §5 conventions, API keys (`ais:ingest` grant rule, scopes, revocation), audit log + CSV |
+| `02-tenancy` | B cannot see/change A's vessels (summary view only), zones, alert rules, alerts, detector events, readings, CII, SEEMP; AIS and safety states stay shared |
+| `03-fleet` | reference data, vessels per organization, photo upload to S3 (presigned URL), the FLEET snapshot in ais-processor, safety, telemetry and emission (create, rename, tombstone) |
+| `04-ais` | REST ingest with an API key (implausible reports listed), pusher socket `ais:data`, the Batam upstream, latest / batch / track / out-of-order, viewport `positions` batches and `vessel:position` |
+| `05-telemetry-emission` | HTTP device (API key) and MQTT device readings, telemetry-method segments, CII year-to-date / daily / annual against the spec formulas and method ids, CSV, DCS, recomputation, SEEMP, `cii:updated` |
+| `06-geo` | organization and global zones, ETag / If-Match, validation, GeoJSON; geofence enter/leave and a zone update seen by surveillance |
+| `07-safety` | CPA/TCPA collision alert raised and resolved after the pass, pipeline EWS (org-owned zone, tenancy) raised and resolved; inbox, `safety:states`, `alert:raised` / `alert:updated` |
+| `08-surveillance` | transhipment (Batam feed, 40 min side by side), dark vessel (AIS gap), restricted-zone violation: raised and resolved; authority review |
+| `09-notification` | rule with e-mail (Mailpit) and webhook (host receiver, HMAC verified) channels, delivery log, read marks, CSV export, acknowledge and resolve pushed as `alert:updated`, signed test notification |
+| `10-methodology` | every service's methodology lists catalogued ids with the references of `docs/references/methods.json`, anchored in `docs/METHODOLOGY.md`; detectors' method ids |
+
+**The e2e overlay** `compose/docker-compose.e2e.yml` (`pnpm stack:up -- --e2e`) sets documented
+variables of the services so that no step waits for wall-clock minutes; the detection thresholds
+stay the defaults:
+
+| Service | Variable | Default → e2e | Why |
+|---|---|---|---|
+| safety | `ALERT_COOLDOWN_S` | 600 → 0 | `alert.resolved.v1` as soon as the condition ends (else 10 min after the raise) |
+| surveillance | `ALERT_COOLDOWN_MIN` | 10 → 0 | the same |
+| surveillance | `TRANSHIPMENT_ANALYSIS_INTERVAL_S` / `DARK_CHECK_INTERVAL_S` | 30 / 60 → 5 / 5 | analyser and dark scan run within seconds |
+| surveillance | `TRANSHIPMENT_REANALYSIS_COOLDOWN_MIN` | 15 → 0 | a pair analysed while its positions were still arriving is analysed again |
+| notification | `WEBHOOK_ALLOW_PRIVATE_TARGETS` (+ `host.docker.internal`) | false → true | the webhook receiver of the suite runs on the host |
+| emission | `CII_PUBLISH_INTERVAL_S` | 60 → 5 | `cii:updated` within seconds |
+| ais-ingestor | `AIS_BATAM_URL` (+ `AIS_UPSTREAM_RECONNECT_MAX_MS` 5000) | unset → `http://host.docker.internal:38181` | the suite plays the Batam upstream (socket.io, `E2E_UPSTREAM_PORT`); without a suite the feed shows `connecting` in `GET /api/v2/ingest/status` |
+
+Detectors work on event time, so the scenarios send reports dated in the past within the
+ingestor's plausibility window (≤ 24 h old): the transhipment encounter took place 2 hours
+earlier and a stationary vessel reporting now moves the feed's watermark past
+`TRANSHIPMENT_PAIR_EXPIRY_MIN` and `DARK_GAP_MIN`.
+
+Configuration of the suite (environment, local defaults): `E2E_BASE_URL`
+(`http://localhost:8000`), `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` (auth's bootstrap admin),
+`E2E_MAILPIT_URL` (`http://localhost:8025`), `E2E_MQTT_URL` (`mqtt://localhost:1883`, `off`
+posts those readings over REST), `E2E_WEBHOOK_HOST` (`host.docker.internal`; `localhost` in dev
+mode), `E2E_WEBHOOK_BIND` (`0.0.0.0`), `E2E_UPSTREAM_PORT` (38181), `E2E_WAIT_MS` (deadline of
+one asynchronous expectation, 120 000), `E2E_WORKERS` (4), `E2E_CHROMIUM_PATH` (Playwright).
+In dev mode (`pnpm infra:up` + `pnpm dev`) set the variables of the table in the services'
+`.env` (`AIS_BATAM_URL=http://localhost:38181`) and `E2E_WEBHOOK_HOST=localhost`.
 
 ### Building behind a proxy
 
@@ -440,6 +496,8 @@ error every few seconds. MongoDB is published on 27017 for the legacy data migra
 | Gateway 403 | Path is on the block list (`/internal`, `/metrics`, `/docs`, `/openapi.json`) — call the service directly on its port in dev. |
 | Gateway 429 | Rate limit of the anonymous auth endpoints; wait a minute or raise it in `traefik/dynamic/routes.yml`. |
 | `password authentication failed` | Service `.env` password differs from `infra/compose/.env` (applied on every `up`); URL-encode special characters in URLs. |
+| `pnpm e2e`: timed out waiting for the ingestor to connect to the e2e Batam upstream | The stack runs without the e2e overlay: `pnpm stack:up -- --e2e --no-build` (recreates the changed containers), or port 38181 is taken (`E2E_UPSTREAM_PORT` for both). |
+| `pnpm e2e`: an alert is not resolved in time | The alert cooldowns are the defaults (10 min): start the stack with `--e2e`. |
 | `insufficient resources` from JetStream | Dev cap reached (8 GB file store): purge streams (`nats stream purge AIS_RAW`) or `down -v`. |
 | MQTT messages missing | Publish with QoS 1 (see NATS). |
 | Valkey warns about `vm.overcommit_memory` | Host kernel setting; harmless in dev (`sysctl vm.overcommit_memory=1` silences it). |

@@ -16,14 +16,15 @@ pnpm bootstrap        # submodule, install, build paket bersama, salin .env.exam
 pnpm infra:up         # postgres, nats, valkey, s3, mailpit, gateway, observability
 pnpm dev              # semua layanan + web dalam mode watch (turbo) → http://localhost:8000
 pnpm stack:up         # atau: semuanya di container (build, start, seed) → http://localhost:8000
-pnpm e2e              # uji smoke melalui gateway (stack harus berjalan)
+pnpm stack:up -- --e2e  # mode stack dengan overlay e2e (jendela detektor lebih pendek)
+pnpm e2e              # uji end-to-end melalui gateway (API + smoke browser; stack harus berjalan)
 pnpm stack:down       # hentikan stack (data tetap; -- --volumes menghapusnya)
 pnpm build | typecheck | lint | test
 pnpm new:service      # buat layanan baru dari templates/nest-service
 ```
 
 Masuk sebagai admin platform `admin@ais-its.local` / `ChangeMe123!` (hanya untuk pengembangan).
-Detail mode stack, seeding dan pemecahan masalah: [`infra/README.md`](infra/README.md).
+Detail mode stack, seeding, uji end-to-end dan pemecahan masalah: [`infra/README.md`](infra/README.md).
 
 **English.** This is the central (umbrella) repository: every service, the shared packages and
 the web app are submodules with relative URLs, installed as one pnpm workspace (the
@@ -31,8 +32,10 @@ the web app are submodules with relative URLs, installed as one pnpm workspace (
 needed). Requirements: Node.js ≥ 22.12 (24 recommended), pnpm 10.28 (`corepack enable`), Docker
 with Compose ≥ 2.30. The commands above work the same: `pnpm bootstrap`, then either dev mode
 (`pnpm infra:up` + `pnpm dev`, services on the host) or stack mode (`pnpm stack:up`, everything
-in containers, seeded), both behind the gateway on http://localhost:8000. Sign in as the
-development platform admin `admin@ais-its.local` / `ChangeMe123!`. Stack mode, seeding and
+in containers, seeded), both behind the gateway on http://localhost:8000. `pnpm e2e` runs the
+end-to-end suite (backend scenarios through the gateway, then the browser smoke tests) against a
+stack started with `pnpm stack:up -- --e2e`. Sign in as the development platform admin
+`admin@ais-its.local` / `ChangeMe123!`. Stack mode, seeding, end-to-end tests and
 troubleshooting: [`infra/README.md`](infra/README.md); the normative description is
 [`docs/PLATFORM_SPEC.md`](docs/PLATFORM_SPEC.md) §16.
 

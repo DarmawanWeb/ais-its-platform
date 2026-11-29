@@ -980,7 +980,8 @@ pnpm stack:up         # everything in containers instead (build, start, wait hea
 pnpm stack:seed       # idempotent first-run data (fleet, geo, surveillance seeds)
 pnpm stack:down       # remove the stack's containers (data kept; `-- --volumes` wipes it)
 pnpm test | lint | typecheck | build
-pnpm e2e              # smoke tests against a running stack
+pnpm stack:up -- --e2e  # stack mode with the e2e overlay (shorter detector windows)
+pnpm e2e              # end-to-end suite against that running stack (API + browser smoke)
 pnpm new:service      # scaffold a new service from templates/nest-service
 ```
 
@@ -994,6 +995,14 @@ pnpm new:service      # scaffold a new service from templates/nest-service
 - Stack mode = `infra/compose/docker-compose.yml` + `docker-compose.stack.yml` (project
   `aisits`, gateway upstreams `stack`); its images are built from the workspace by
   `infra/docker/Dockerfile` (no registry token). Details: `infra/README.md`.
+- End-to-end suite (`e2e/`, `pnpm e2e`): the backend scenarios (vitest, `e2e/api`: identity and
+  roles, tenancy, fleet projections, AIS, telemetry/CII/SEEMP, geo, safety and surveillance
+  detectors with resolution, notification channels, methodology) through the gateway, the
+  realtime socket, Mailpit and MQTT only, then the Playwright smoke tests (`e2e/tests`). It
+  provisions its own organizations and users per run (repeatable on a stack holding data) and
+  expects the e2e overlay `infra/compose/docker-compose.e2e.yml` (`pnpm stack:up -- --e2e`:
+  documented variables that shorten the alert cooldowns and analyser intervals, a simulated
+  Batam upstream and a host webhook receiver). Details: `infra/README.md`, "End-to-end tests".
 
 ---
 

@@ -13,7 +13,8 @@ export interface EventuallyOptions {
   readonly what: string;
 }
 
-export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Calls `probe` until it returns a value other than `undefined`, `null` or
@@ -21,7 +22,8 @@ export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  * error or result after the deadline.
  */
 export async function eventually<T>(
-  probe: () => Promise<T | undefined | null | false> | T | undefined | null | false,
+  probe: () =>
+    Promise<T | undefined | null | false> | T | undefined | null | false,
   options: EventuallyOptions,
 ): Promise<T> {
   const timeoutMs = options.timeoutMs ?? config.waitMs;
@@ -31,14 +33,20 @@ export async function eventually<T>(
   for (;;) {
     try {
       const value = await probe();
-      if (value !== undefined && value !== null && value !== false) return value;
+      if (value !== undefined && value !== null && value !== false)
+        return value;
       last = value;
     } catch (error) {
       last = error;
     }
     if (Date.now() >= deadline) {
-      const detail = last instanceof Error ? last.message : JSON.stringify(last)?.slice(0, 800);
-      throw new Error(`timed out after ${timeoutMs} ms waiting for ${options.what}: ${detail}`);
+      const detail =
+        last instanceof Error
+          ? last.message
+          : JSON.stringify(last)?.slice(0, 800);
+      throw new Error(
+        `timed out after ${timeoutMs} ms waiting for ${options.what}: ${detail}`,
+      );
     }
     await sleep(intervalMs);
   }

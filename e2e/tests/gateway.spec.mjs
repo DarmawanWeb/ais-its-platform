@@ -33,15 +33,24 @@ test.describe('gateway', () => {
     const headers = { authorization: `Bearer ${token}` };
     for (const [service, path] of ROUTES) {
       const response = await request.get(path, { headers });
-      expect(response.status(), `${service} ${path}: ${await response.text()}`).toBe(200);
+      expect(
+        response.status(),
+        `${service} ${path}: ${await response.text()}`,
+      ).toBe(200);
     }
   });
 
-  test('serves reference data seeded by `pnpm stack:seed`', async ({ request }) => {
+  test('serves reference data seeded by `pnpm stack:seed`', async ({
+    request,
+  }) => {
     const headers = { authorization: `Bearer ${await apiLogin(request)}` };
-    const types = await (await request.get('/api/v2/vessel-types', { headers })).json();
+    const types = await (
+      await request.get('/api/v2/vessel-types', { headers })
+    ).json();
     expect(JSON.stringify(types)).toContain('bulk_carrier');
-    const zones = await (await request.get('/api/v2/zones/geojson', { headers })).json();
+    const zones = await (
+      await request.get('/api/v2/zones/geojson', { headers })
+    ).json();
     expect(zones.features.length).toBeGreaterThan(0);
   });
 });

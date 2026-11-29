@@ -35,7 +35,13 @@ export class WebhookReceiver {
         } catch {
           // kept raw
         }
-        receiver?.deliveries.push({ path: req.url ?? '/', headers: req.headers, raw, body, receivedAt: Date.now() });
+        receiver?.deliveries.push({
+          path: req.url ?? '/',
+          headers: req.headers,
+          raw,
+          body,
+          receivedAt: Date.now(),
+        });
         res.writeHead(204);
         res.end();
       });
