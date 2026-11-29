@@ -21,41 +21,58 @@ test('vessel detail: registry search, tabs with live data, and the track on the 
   await signIn(page, world.users.fleetManager);
   const problems = watchProblems(page);
   await page.goto('/vessels');
-  await expect(page.getByRole('heading', { level: 1, name: 'Kapal' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Kapal' }),
+  ).toBeVisible();
   const table = page.getByRole('table', { name: 'Daftar kapal' });
-  await page.getByLabel('Cari kapal berdasarkan nama, MMSI atau IMO').fill(String(voyager.mmsi));
+  await expect(table.getByText(voyager.name)).toBeVisible();
+  await page
+    .getByLabel('Cari kapal berdasarkan nama, MMSI atau IMO')
+    .fill(String(voyager.mmsi));
   await expect(page).toHaveURL(new RegExp(`q=${voyager.mmsi}`));
   await expect(table.getByRole('row')).toHaveCount(2);
   await table.getByText(voyager.name).click();
 
   await expect(page).toHaveURL(new RegExp(`/vessels/${voyager.mmsi}$`));
-  await expect(page.getByRole('heading', { level: 1, name: voyager.name })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: voyager.name }),
+  ).toBeVisible();
   await expect(page.getByText('Armada Anda').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mesin' })).toBeVisible();
   await screenshot(page, 'vessel-detail-overview');
 
   await page.getByRole('tab', { name: 'CII' }).click();
   const ciiPanel = page.getByRole('tabpanel');
-  await expect(ciiPanel.getByText(cii.grade, { exact: true }).first()).toBeVisible();
+  await expect(
+    ciiPanel.getByText(cii.grade, { exact: true }).first(),
+  ).toBeVisible();
 
   await page.getByRole('tab', { name: 'Telemetri' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('0,28');
 
   await page.getByRole('tab', { name: 'Alert' }).click();
-  await expect(page.getByRole('heading', { name: 'Alert kapal' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Alert kapal' }),
+  ).toBeVisible();
 
   await page.getByRole('tab', { name: 'Live' }).click();
-  await expect(page.getByRole('heading', { name: 'Posisi terakhir' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Posisi terakhir' }),
+  ).toBeVisible();
   await screenshot(page, 'vessel-detail-live');
   const toMap = page.getByRole('link', { name: /Lintasan di peta/ });
-  await expect(toMap).toHaveAttribute('href', new RegExp(`/map\\?vessel=${voyager.mmsi}`));
+  await expect(toMap).toHaveAttribute(
+    'href',
+    new RegExp(`/map\\?vessel=${voyager.mmsi}`),
+  );
   await toMap.click();
 
   const panel = page.getByTestId('vessel-panel');
   await expect(panel.getByTestId('vessel-panel-name')).toHaveText(voyager.name);
   // The link opens the panel with the track shown (or the toggle shows it).
   const time = panel.getByTestId('track-time');
-  if (!(await time.isVisible())) await panel.getByTestId('track-toggle').click();
+  if (!(await time.isVisible()))
+    await panel.getByTestId('track-toggle').click();
   await expect(time).toBeVisible();
   const end = await time.textContent();
   await panel.getByTestId('track-slider').focus();

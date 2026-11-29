@@ -212,8 +212,9 @@ dist/seed-demo.js`.
 ### End-to-end tests
 
 `pnpm e2e` (package `e2e/`) runs against a **running** stack: first the backend scenarios
-(vitest, `e2e/api/*.test.ts`), then the Playwright smoke tests of the web app
-(`e2e/tests/*.spec.mjs`); `pnpm --filter ais-its-platform-e2e e2e:api` / `e2e:ui` run one part.
+(vitest, `e2e/api/*.test.ts`), then Playwright — the gateway smoke tests (`e2e/tests/*.spec.mjs`)
+and the browser tests of the web app (`e2e/ui/*.spec.ts`, see "Browser tests" below); `pnpm
+e2e:api` / `pnpm e2e:ui` run one part.
 Every call goes through the gateway, the realtime socket (`/ws`), the ingestor's socket and
 upstream paths, MQTT (`localhost:1883`) and Mailpit's API — no database access. Each run
 provisions its own data through the APIs (three organizations, one user per role of spec §8.4
@@ -259,9 +260,42 @@ Configuration of the suite (environment, local defaults): `E2E_BASE_URL`
 `E2E_MAILPIT_URL` (`http://localhost:8025`), `E2E_MQTT_URL` (`mqtt://localhost:1883`, `off`
 posts those readings over REST), `E2E_WEBHOOK_HOST` (`host.docker.internal`; `localhost` in dev
 mode), `E2E_WEBHOOK_BIND` (`0.0.0.0`), `E2E_UPSTREAM_PORT` (38181), `E2E_WAIT_MS` (deadline of
-one asynchronous expectation, 120 000), `E2E_WORKERS` (4), `E2E_CHROMIUM_PATH` (Playwright).
+one asynchronous expectation, 120 000), `E2E_WORKERS` (4), `E2E_CHROMIUM_PATH` (Playwright),
+`E2E_UI_WORKERS` (1), `E2E_UI_SCREENSHOTS` (`off` skips the screenshots).
 In dev mode (`pnpm infra:up` + `pnpm dev`) set the variables of the table in the services'
 `.env` (`AIS_BATAM_URL=http://localhost:38181`) and `E2E_WEBHOOK_HOST=localhost`.
+
+#### Browser tests (`e2e/ui`)
+
+The web app against the real services (not the mock gateway of `apps/web/e2e`), through the
+gateway like a user: `pnpm e2e:ui` (part of `pnpm e2e`). The Playwright project `ui-setup`
+(`e2e/ui/setup.ts`) provisions a run through the APIs — a shipping company and an authority,
+one user per role (invitation e-mail from Mailpit, accepted), the platform's `ais:ingest` key, a
+block of 100 unused MMSIs (`53xxxxx00–99`, the API scenarios use `52…`), a sea area in the open
+Java Sea, and the fleet vessel "Voyager" that sailed 60 minutes with six fuel readings, so
+telemetry and emission have computed figures — and `ui-teardown` revokes the key. The data is
+named after the run id, so the tests repeat on a stack that already holds data. The files run
+one after the other by default (`E2E_UI_WORKERS`: the maps render with software WebGL, which is
+CPU-bound); about 4 minutes on a warm stack.
+
+| Spec (`e2e/ui/`) | What it proves |
+|---|---|
+| `01-roles` | each of the five roles signs in through the form, sees exactly the sidebar of its permissions (contracts `ROLE_PERMISSIONS`), opens every entry (one h1, no 403 state, no failed API call, no console error), sees permission-gated actions only with their permission, and gets the 403 page for every other page opened by URL |
+| `02-live-map` | ingested positions reach the map through ais-processor, NATS and the socket: a new vessel in view raises the count without a reload, the selected vessel's panel follows its next position, its track plays |
+| `03-vessel-detail` | registry search, the tabs (hull, CII grade, readings, alerts, last position) and the voyage on the map from "Lintasan di peta" |
+| `04-alerts` | a real EWS alert (vessel at anchor 300 m from the organization's pipeline) appears live in the open inbox with a toast, is acknowledged, is read-only for a viewer, and shows "resolved by the detector" live once the vessel gets under way — pushed, not polled |
+| `05-telemetry-cii` | the voyage's readings total (1,68 t) and the CII figures equal the APIs' values, each with its method source opening the methodology catalogue at the method |
+| `06-zones` | a point zone drawn on the map, saved, its buffer changed (If-Match) and deleted; a viewer gets the registry read-only and the 403 page for the editor |
+| `07-alert-rules` | a rule with an e-mail channel created in the editor receives a real EWS alert (Mailpit) and lists the delivery in its history; disabled and deleted |
+| `08-admin` | organization created and deleted with its slug; a member invited, the invitation accepted in a browser and the new member signed in; an `ais:ingest` key shown once, accepted by the ingest API, refused once revoked (the ingestor caches a key up to 60 s) |
+| `09-session` | profile and sessions, a new display name; the access token renewed when the browser clock passes its 15-minute TTL, when the server refuses it (401 → refresh → the request repeated) and on reload; sign-out revokes the refresh cookie on the server |
+| `10-languages-themes` | dashboard, alerts and CII pages in Bahasa Indonesia and English, dark and light, kept across a reload, with the number format of the language |
+
+The tests write documentation screenshots to `e2e/ui/screenshots/<name>.png` (1440 × 900,
+dark theme and Bahasa Indonesia unless the name says otherwise; `E2E_UI_SCREENSHOTS=off` skips
+them). The basemap tiles come from the internet: without it the sea is plain. The run's world
+(users, ids) is written to `e2e/test-results/ui-world.json` (`E2E_UI_WORLD_FILE`) and is useful
+to sign in by hand as one of the run's users.
 
 ### Building behind a proxy
 

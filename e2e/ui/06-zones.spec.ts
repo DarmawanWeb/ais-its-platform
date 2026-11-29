@@ -9,7 +9,9 @@ import { expect, test } from '@playwright/test';
 import { screenshot, signIn, watchProblems } from './support/app.js';
 import { apiAs, loadWorld, nameOf } from './support/world.js';
 
-test('zones: draw a point zone, change its buffer and delete it', async ({ page }) => {
+test('zones: draw a point zone, change its buffer and delete it', async ({
+  page,
+}) => {
   const world = loadWorld();
   const admin = await apiAs(world.users.orgAdmin);
   const name = nameOf(world, 'Titik pantau');
@@ -17,7 +19,9 @@ test('zones: draw a point zone, change its buffer and delete it', async ({ page 
   const problems = watchProblems(page);
 
   await page.goto('/zones');
-  await expect(page.getByRole('heading', { level: 1, name: 'Zona & Geofence' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Zona & Geofence' }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Zona baru' }).click();
   await expect(page).toHaveURL(/\/zones\/new$/);
   const canvas = page.getByTestId('map-canvas');
@@ -43,8 +47,13 @@ test('zones: draw a point zone, change its buffer and delete it', async ({ page 
     bufferM: 500,
   });
 
+  // The editor of the saved zone replaces the one of the new zone (the code is fixed now).
+  await expect(page.getByText('Kode zona tidak dapat diubah.')).toBeVisible();
+  await page.waitForLoadState('networkidle').catch(() => undefined);
   await page.getByLabel('Buffer').fill('750');
-  await page.getByRole('button', { name: 'Simpan perubahan' }).click();
+  const save = page.getByRole('button', { name: 'Simpan perubahan' });
+  await expect(save).toBeEnabled();
+  await save.click();
   await expect(page.getByText(`Perubahan zona ${name} disimpan`)).toBeVisible();
   expect((await admin.ok(`/api/v2/zones/${id}`)).bufferM).toBe(750);
 
@@ -56,7 +65,10 @@ test('zones: draw a point zone, change its buffer and delete it', async ({ page 
   await expect(page).toHaveURL(new RegExp(`/zones/${id}$`));
 
   await page.getByRole('button', { name: 'Hapus', exact: true }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Hapus' })
+    .click();
   await expect(page).toHaveURL(/\/zones$/);
   await expect(page.getByText(`Zona ${name} dihapus`)).toBeVisible();
   expect((await admin.get(`/api/v2/zones/${id}`)).status).toBe(404);
@@ -64,15 +76,23 @@ test('zones: draw a point zone, change its buffer and delete it', async ({ page 
   expect(problems).toEqual([]);
 });
 
-test('zones: a viewer reads the organization zones without editing them', async ({ page }) => {
+test('zones: a viewer reads the organization zones without editing them', async ({
+  page,
+}) => {
   const world = loadWorld();
   await signIn(page, world.users.viewer);
   const problems = watchProblems(page);
   await page.goto('/zones');
-  await expect(page.getByRole('heading', { level: 1, name: 'Zona & Geofence' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Zona & Geofence' }),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Zona baru' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Impor GeoJSON' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Impor GeoJSON' })).toHaveCount(
+    0,
+  );
   await page.goto('/zones/new');
-  await expect(page.getByRole('heading', { level: 1, name: 'Akses ditolak' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Akses ditolak' }),
+  ).toBeVisible();
   expect(problems).toEqual([]);
 });

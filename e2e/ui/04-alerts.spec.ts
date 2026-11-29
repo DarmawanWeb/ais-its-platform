@@ -13,7 +13,12 @@ import { anchored, FixClock, ingestAll, track } from '../api/support/ais.js';
 import { offset } from '../api/support/geo.js';
 import { expectStatus } from '../api/support/http.js';
 import { eventually } from '../api/support/wait.js';
-import { expectRealtimeConnected, screenshot, signIn, watchProblems } from './support/app.js';
+import {
+  expectRealtimeConnected,
+  screenshot,
+  signIn,
+  watchProblems,
+} from './support/app.js';
 import { createFleetVessel } from './support/data.js';
 import { apiAs, loadWorld, mmsiOf, nameOf } from './support/world.js';
 
@@ -35,10 +40,9 @@ test('an EWS alert appears live, is acknowledged and shows resolved by the detec
       kind: 'pipeline',
       geometry: {
         type: 'LineString',
-        coordinates: [offset(spot, -300, -2000), offset(spot, -300, 2000)].map((p) => [
-          p.lon,
-          p.lat,
-        ]),
+        coordinates: [offset(spot, -300, -2000), offset(spot, -300, 2000)].map(
+          (p) => [p.lon, p.lat],
+        ),
       },
     }),
     201,
@@ -46,9 +50,9 @@ test('an EWS alert appears live, is acknowledged and shows resolved by the detec
   // Safety knows the owner before the first position (FLEET projection).
   await eventually(
     async () =>
-      (await manager.ok('/api/v2/telemetry/vessels', { pageSize: 100 })).data.some(
-        (v: { mmsi: number }) => v.mmsi === vessel.mmsi,
-      ),
+      (
+        await manager.ok('/api/v2/telemetry/vessels', { pageSize: 100 })
+      ).data.some((v: { mmsi: number }) => v.mmsi === vessel.mmsi),
     { what: 'the vessel in the FLEET projections' },
   );
 
@@ -56,7 +60,9 @@ test('an EWS alert appears live, is acknowledged and shows resolved by the detec
     await signIn(page, world.users.fleetManager);
     const problems = watchProblems(page);
     await page.goto(`/alerts?mmsi=${vessel.mmsi}&status=all`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Alert' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Alert' }),
+    ).toBeVisible();
     await expectRealtimeConnected(page);
     const table = page.getByRole('table', { name: 'Kotak masuk alert' });
     const row = table.getByRole('row', { name: new RegExp(vessel.name) });
@@ -71,12 +77,20 @@ test('an EWS alert appears live, is acknowledged and shows resolved by the detec
     let n = 0;
     const alert = await eventually(
       async () => {
-        await ingestAll(world.aisIngestKey.key, [anchored(vessel.mmsi, spot, clock.next(), n++)]);
-        return (await manager.ok('/api/v2/alerts', { mmsi: vessel.mmsi, type: 'ews' })).data[0];
+        await ingestAll(world.aisIngestKey.key, [
+          anchored(vessel.mmsi, spot, clock.next(), n++),
+        ]);
+        return (
+          await manager.ok('/api/v2/alerts', { mmsi: vessel.mmsi, type: 'ews' })
+        ).data[0];
       },
       { what: 'the EWS alert of the anchored vessel', intervalMs: 2000 },
     );
-    expect(alert).toMatchObject({ severity: 'critical', status: 'open', zoneId });
+    expect(alert).toMatchObject({
+      severity: 'critical',
+      status: 'open',
+      zoneId,
+    });
     await expect(row).toBeVisible();
     await expect(row.getByTestId('alert-fresh')).toBeVisible();
     await expect(
@@ -94,7 +108,9 @@ test('an EWS alert appears live, is acknowledged and shows resolved by the detec
       detail.getByRole('heading', { name: new RegExp(vessel.name) }),
     ).toBeVisible();
     await expect(detail.getByText('Jarak ke pipa')).toBeVisible();
-    await expect(detail.getByRole('button', { name: /Sumber metode/ }).first()).toBeVisible();
+    await expect(
+      detail.getByRole('button', { name: /Sumber metode/ }).first(),
+    ).toBeVisible();
     await detail.getByRole('button', { name: 'Terima', exact: true }).click();
     await expect(page.getByText('Alert diterima')).toBeVisible();
     await expect(detail.getByText('Diterima').first()).toBeVisible();
@@ -109,15 +125,17 @@ test('an EWS alert appears live, is acknowledged and shows resolved by the detec
       const viewerPage = await context.newPage();
       try {
         await signIn(viewerPage, world.users.viewer);
-        await viewerPage.goto(`/alerts?mmsi=${vessel.mmsi}&status=all&alert=${alert.id}`);
+        await viewerPage.goto(
+          `/alerts?mmsi=${vessel.mmsi}&status=all&alert=${alert.id}`,
+        );
         const viewerDetail = viewerPage.getByTestId('alert-detail');
         await expect(
           viewerDetail.getByRole('heading', { name: new RegExp(vessel.name) }),
         ).toBeVisible();
         await expect(viewerDetail.getByText('Diterima').first()).toBeVisible();
-        await expect(viewerDetail.getByRole('button', { name: 'Terima', exact: true })).toHaveCount(
-          0,
-        );
+        await expect(
+          viewerDetail.getByRole('button', { name: 'Terima', exact: true }),
+        ).toHaveCount(0);
         await expect(
           viewerDetail.getByRole('button', { name: 'Selesaikan', exact: true }),
         ).toHaveCount(0);
@@ -141,9 +159,13 @@ test('an EWS alert appears live, is acknowledged and shows resolved by the detec
         }),
       );
       await expect(
-        detail.getByTestId('alert-resolution').getByText('Selesai otomatis oleh detektor'),
+        detail
+          .getByTestId('alert-resolution')
+          .getByText('Selesai otomatis oleh detektor'),
       ).toBeVisible({ timeout: 60_000 });
-      await expect(detail.getByText('Selesai', { exact: true }).first()).toBeVisible();
+      await expect(
+        detail.getByText('Selesai', { exact: true }).first(),
+      ).toBeVisible();
       const resolved = await manager.ok(`/api/v2/alerts/${alert.id}`);
       expect(resolved).toMatchObject({
         status: 'resolved',

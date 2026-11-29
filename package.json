@@ -30,7 +30,11 @@
     "format": "turbo run format",
     "format:check": "turbo run format:check",
     "e2e": "pnpm --filter ais-its-platform-e2e run e2e",
-    "new:service": "node scripts/new-service.mjs"
+    "e2e:api": "pnpm --filter ais-its-platform-e2e run e2e:api",
+    "e2e:ui": "pnpm --filter ais-its-platform-e2e run e2e:ui",
+    "new:service": "node scripts/new-service.mjs",
+    "docs:catalogs": "node scripts/gen-catalogs.mjs",
+    "docs:catalogs:check": "node scripts/gen-catalogs.mjs --check"
   },
   "devDependencies": {
     "turbo": "2.11.11"

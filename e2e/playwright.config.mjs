@@ -12,12 +12,12 @@
 //   E2E_ADMIN_PASSWORD    its password                 (default: auth's BOOTSTRAP_ADMIN_PASSWORD dev default)
 //   E2E_MAILPIT_URL       Mailpit web/API              (default http://localhost:8025)
 //   E2E_CHROMIUM_PATH     optional Chromium executable (otherwise Playwright's own browser)
-//   E2E_UI_WORKERS        browser test files in parallel (default 2)
+//   E2E_UI_WORKERS        browser test files in parallel (default 1: software WebGL is CPU-bound)
 //   E2E_UI_SCREENSHOTS    "off" skips writing ui/screenshots/*.png (documentation screenshots)
 import { defineConfig, devices } from '@playwright/test';
 
 const executablePath = process.env.E2E_CHROMIUM_PATH || undefined;
-const uiWorkers = Number(process.env.E2E_UI_WORKERS ?? 2);
+const uiWorkers = Number(process.env.E2E_UI_WORKERS ?? 1);
 
 const browser = {
   ...devices['Desktop Chrome'],
@@ -25,7 +25,11 @@ const browser = {
   launchOptions: {
     ...(executablePath ? { executablePath } : {}),
     // Software WebGL for MapLibre/deck.gl in headless Chromium.
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    args: [
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+    ],
   },
 };
 
@@ -33,7 +37,7 @@ export default defineConfig({
   testDir: '.',
   outputDir: './test-results/playwright',
   fullyParallel: false,
-  workers: Number.isFinite(uiWorkers) && uiWorkers > 0 ? uiWorkers : 2,
+  workers: Number.isFinite(uiWorkers) && uiWorkers > 0 ? uiWorkers : 1,
   retries: 0,
   timeout: 120_000,
   expect: { timeout: 15_000 },
@@ -49,7 +53,12 @@ export default defineConfig({
   },
   projects: [
     { name: 'smoke', testMatch: /tests\/.*\.spec\.mjs$/ },
-    { name: 'ui-setup', testMatch: /ui\/setup\.ts$/, teardown: 'ui-teardown', timeout: 300_000 },
+    {
+      name: 'ui-setup',
+      testMatch: /ui\/setup\.ts$/,
+      teardown: 'ui-teardown',
+      timeout: 300_000,
+    },
     { name: 'ui-teardown', testMatch: /ui\/teardown\.ts$/ },
     { name: 'ui', testMatch: /ui\/.*\.spec\.ts$/, dependencies: ['ui-setup'] },
   ],

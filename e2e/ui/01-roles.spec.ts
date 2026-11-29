@@ -48,13 +48,25 @@ const NAV: readonly { path: string; permission?: Permission }[] = [
 ];
 
 /** Controls a page shows only with a permission the page itself does not require. */
-const GATED_ACTIONS: readonly { path: string; name: RegExp; permission: Permission }[] = [
+const GATED_ACTIONS: readonly {
+  path: string;
+  name: RegExp;
+  permission: Permission;
+}[] = [
   { path: '/vessels', name: /^Tambah kapal$/, permission: 'vessel:write' },
   { path: '/zones', name: /^Zona baru$/, permission: 'zone:write' },
   { path: '/zones', name: /^Impor GeoJSON$/, permission: 'zone:write' },
   { path: '/telemetry', name: /^Input manual$/, permission: 'telemetry:write' },
-  { path: '/admin/reference-data', name: /^Tipe kapal baru$/, permission: 'reference:write' },
-  { path: '/admin/members', name: /^Undang anggota$/, permission: 'user:manage' },
+  {
+    path: '/admin/reference-data',
+    name: /^Tipe kapal baru$/,
+    permission: 'reference:write',
+  },
+  {
+    path: '/admin/members',
+    name: /^Undang anggota$/,
+    permission: 'user:manage',
+  },
 ];
 
 /** Route permissions (`handle.permission`), most specific first: every in-app link must lead to one the role may open. */
@@ -73,7 +85,10 @@ const ROUTES: readonly { pattern: RegExp; permission?: Permission }[] = [
   { pattern: /^\/safety\/(ews|collision)$/, permission: 'safety:read' },
   { pattern: /^\/surveillance(\/[^/]+)*$/, permission: 'surveillance:read' },
   { pattern: /^\/(dashboard|vessels(\/[^/]+)?)$/, permission: 'vessel:read' },
-  { pattern: /^\/cii(\/reduction-factors|\/vessels\/[^/]+)?$/, permission: 'cii:read' },
+  {
+    pattern: /^\/cii(\/reduction-factors|\/vessels\/[^/]+)?$/,
+    permission: 'cii:read',
+  },
   { pattern: /^\/seemp(\/vessels\/[^/]+)?$/, permission: 'seemp:read' },
   { pattern: /^\/telemetry$/, permission: 'telemetry:read' },
   { pattern: /^\/zones(\/[^/]+)?$/, permission: 'zone:read' },
@@ -93,7 +108,9 @@ const ROLES: readonly { key: RoleKey; role: Role }[] = [
 async function forbiddenLinks(page: Page, role: Role): Promise<string[]> {
   const hrefs = await page
     .locator('main a[href^="/"], header a[href^="/"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+    .evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href') ?? ''),
+    );
   return [...new Set(hrefs)].filter((href) => {
     const { pathname } = new URL(href, 'http://localhost');
     const route = ROUTES.find((entry) => entry.pattern.test(pathname));
@@ -103,27 +120,38 @@ async function forbiddenLinks(page: Page, role: Role): Promise<string[]> {
 
 test.describe('role walkthrough', () => {
   for (const { key, role } of ROLES) {
-    test(`${role}: sidebar, pages, gated actions and forbidden pages`, async ({ page }) => {
+    test(`${role}: sidebar, pages, gated actions and forbidden pages`, async ({
+      page,
+    }) => {
       test.setTimeout(300_000);
       const user = loadWorld().users[key];
       await signIn(page, user);
       const problems = watchProblems(page);
       await screenshot(page, `role-${role}-dashboard`);
 
-      const expected = NAV.filter((entry) => can(role, entry.permission)).map((e) => e.path);
-      expect((await navigationPaths(page)).toSorted()).toEqual(expected.toSorted());
+      const expected = NAV.filter((entry) => can(role, entry.permission)).map(
+        (e) => e.path,
+      );
+      expect((await navigationPaths(page)).toSorted()).toEqual(
+        expected.toSorted(),
+      );
 
       for (const path of expected) {
         await test.step(path, async () => {
           await sidebar(page).locator(`a[href="${path}"]`).click();
           await expectPageReady(page, path);
-          expect(await forbiddenLinks(page, role), `links on ${path}`).toEqual([]);
-          for (const action of GATED_ACTIONS.filter((item) => item.path === path)) {
+          expect(await forbiddenLinks(page, role), `links on ${path}`).toEqual(
+            [],
+          );
+          for (const action of GATED_ACTIONS.filter(
+            (item) => item.path === path,
+          )) {
             const main = page.getByRole('main');
             const control = main
               .getByRole('button', { name: action.name })
               .or(main.getByRole('link', { name: action.name }));
-            if (can(role, action.permission)) await expect(control.first()).toBeVisible();
+            if (can(role, action.permission))
+              await expect(control.first()).toBeVisible();
             else await expect(control).toHaveCount(0);
           }
         });
@@ -133,11 +161,14 @@ test.describe('role walkthrough', () => {
       for (const { path } of forbidden) {
         await test.step(`forbidden ${path}`, async () => {
           await page.goto(path);
-          await expect(page.getByRole('heading', { level: 1, name: 'Akses ditolak' })).toBeVisible();
+          await expect(
+            page.getByRole('heading', { level: 1, name: 'Akses ditolak' }),
+          ).toBeVisible();
           await expect(page.locator('h1')).toHaveCount(1);
         });
       }
-      if (forbidden.length > 0) await screenshot(page, `role-${role}-forbidden`);
+      if (forbidden.length > 0)
+        await screenshot(page, `role-${role}-forbidden`);
 
       expect(problems, `problems of ${role}`).toEqual([]);
     });

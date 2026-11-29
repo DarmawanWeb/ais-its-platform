@@ -29,7 +29,9 @@ test('alert rules: create an e-mail rule, receive a real alert, see the delivery
   const problems = watchProblems(page);
 
   await page.goto('/alert-rules');
-  await expect(page.getByRole('heading', { level: 1, name: 'Aturan Alert' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Aturan Alert' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Buat aturan' }).first().click();
   const editor = page.getByRole('dialog', { name: 'Aturan alert baru' });
   await editor.getByRole('textbox', { name: 'Nama aturan' }).fill(ruleName);
@@ -56,10 +58,9 @@ test('alert rules: create an e-mail rule, receive a real alert, see the delivery
       kind: 'pipeline',
       geometry: {
         type: 'LineString',
-        coordinates: [offset(spot, -300, -2000), offset(spot, -300, 2000)].map((p) => [
-          p.lon,
-          p.lat,
-        ]),
+        coordinates: [offset(spot, -300, -2000), offset(spot, -300, 2000)].map(
+          (p) => [p.lon, p.lat],
+        ),
       },
     }),
     201,
@@ -67,26 +68,34 @@ test('alert rules: create an e-mail rule, receive a real alert, see the delivery
   try {
     await eventually(
       async () =>
-        (await manager.ok('/api/v2/telemetry/vessels', { pageSize: 100 })).data.some(
-          (v: { mmsi: number }) => v.mmsi === vessel.mmsi,
-        ),
+        (
+          await manager.ok('/api/v2/telemetry/vessels', { pageSize: 100 })
+        ).data.some((v: { mmsi: number }) => v.mmsi === vessel.mmsi),
       { what: 'the vessel in the FLEET projections' },
     );
     const clock = new FixClock();
     let n = 0;
     await eventually(
       async () => {
-        await ingestAll(world.aisIngestKey.key, [anchored(vessel.mmsi, spot, clock.next(), n++)]);
-        return (await manager.ok('/api/v2/alerts', { mmsi: vessel.mmsi, type: 'ews' })).data[0];
+        await ingestAll(world.aisIngestKey.key, [
+          anchored(vessel.mmsi, spot, clock.next(), n++),
+        ]);
+        return (
+          await manager.ok('/api/v2/alerts', { mmsi: vessel.mmsi, type: 'ews' })
+        ).data[0];
       },
       { what: 'the EWS alert of the anchored vessel', intervalMs: 2000 },
     );
-    const mail = await waitForMail(address, (m) => m.Text.includes(String(vessel.mmsi)));
+    const mail = await waitForMail(address, (m) =>
+      m.Text.includes(String(vessel.mmsi)),
+    );
     expect(mail.Subject).toMatch(/\S/);
 
     await test.step('the delivery history of the rule shows the e-mail', async () => {
       await page.reload();
-      await card.getByRole('button', { name: `Aksi aturan ${ruleName}` }).click();
+      await card
+        .getByRole('button', { name: `Aksi aturan ${ruleName}` })
+        .click();
       await page.getByRole('menuitem', { name: /Riwayat pengiriman/ }).click();
       const history = page.getByRole('dialog');
       await expect(history.getByText(address).first()).toBeVisible();
@@ -98,9 +107,13 @@ test('alert rules: create an e-mail rule, receive a real alert, see the delivery
     await admin.delete(`/api/v2/zones/${zoneId}`);
   }
 
-  const toggle = card.getByRole('switch', { name: `Aktifkan aturan ${ruleName}` });
+  const toggle = card.getByRole('switch', {
+    name: `Aktifkan aturan ${ruleName}`,
+  });
   await toggle.click();
-  await expect(page.getByText(`Aturan "${ruleName}" dinonaktifkan`)).toBeVisible();
+  await expect(
+    page.getByText(`Aturan "${ruleName}" dinonaktifkan`),
+  ).toBeVisible();
   await expect(toggle).not.toBeChecked();
 
   await card.getByRole('button', { name: `Aksi aturan ${ruleName}` }).click();

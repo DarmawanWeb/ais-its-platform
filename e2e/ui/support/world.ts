@@ -15,7 +15,8 @@ import type { Role } from '@darmawanweb/ais-its-contracts';
 import { Client, login } from '../../api/support/http.js';
 import type { LatLon } from '../../api/support/geo.js';
 
-export type RoleKey = 'superAdmin' | 'orgAdmin' | 'fleetManager' | 'authority' | 'viewer';
+export type RoleKey =
+  'superAdmin' | 'orgAdmin' | 'fleetManager' | 'authority' | 'viewer';
 
 export interface UiUser {
   readonly key: RoleKey;
@@ -64,7 +65,8 @@ export interface UiWorld {
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** Where the setup leaves the world for the tests (git-ignored test output). */
 export const WORLD_FILE =
-  process.env.E2E_UI_WORLD_FILE || join(HERE, '..', '..', 'test-results', 'ui-world.json');
+  process.env.E2E_UI_WORLD_FILE ||
+  join(HERE, '..', '..', 'test-results', 'ui-world.json');
 
 export function saveWorld(world: UiWorld): void {
   mkdirSync(dirname(WORLD_FILE), { recursive: true });
@@ -85,7 +87,8 @@ export function mmsiOf(world: UiWorld, index: number): number {
 }
 
 /** A name unique to this run. */
-export const nameOf = (world: UiWorld, label: string) => `${world.runId} ${label}`;
+export const nameOf = (world: UiWorld, label: string) =>
+  `${world.runId} ${label}`;
 
 /** An API client signed in as `user` (fresh token: the tests outlive the setup's tokens). */
 export async function apiAs(user: UiUser): Promise<Client> {

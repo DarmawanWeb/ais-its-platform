@@ -28,6 +28,7 @@
     "rootDir": ".",
     "noEmit": true
   },
-  // The backend scenarios and their configuration (the Playwright smoke tests are plain .mjs).
-  "include": ["api", "vitest.config.ts"]
+  // The backend scenarios, the browser tests of ui/ and their configuration (the Playwright
+  // smoke tests of tests/ are plain .mjs).
+  "include": ["api", "ui", "vitest.config.ts"]
 }

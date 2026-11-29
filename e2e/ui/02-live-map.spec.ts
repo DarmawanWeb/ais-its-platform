@@ -9,12 +9,18 @@ import { expect, test } from '@playwright/test';
 
 import { anchored, ingestAll, track } from '../api/support/ais.js';
 import { offset } from '../api/support/geo.js';
-import { expectRealtimeConnected, screenshot, signIn, watchProblems } from './support/app.js';
+import {
+  expectRealtimeConnected,
+  screenshot,
+  signIn,
+  watchProblems,
+} from './support/app.js';
 import { createFleetVessel } from './support/data.js';
 import { apiAs, loadWorld, mmsiOf, nameOf } from './support/world.js';
 
 /** Latitude as the panel writes it (`CoordinateText`: 5 decimals and the hemisphere). */
-const latText = (lat: number) => `${Math.abs(lat).toFixed(5)}° ${lat < 0 ? 'S' : 'N'}`;
+const latText = (lat: number) =>
+  `${Math.abs(lat).toFixed(5)}° ${lat < 0 ? 'S' : 'N'}`;
 
 test('live map: ingested vessels appear and move in realtime; the panel plays the track', async ({
   page,
@@ -39,19 +45,28 @@ test('live map: ingested vessels appear and move in realtime; the panel plays th
 
   await signIn(page, world.users.fleetManager);
   const problems = watchProblems(page);
-  await page.goto(`/map?lat=${world.area.lat + 0.03}&lon=${world.area.lon + 0.1}&z=11`);
+  await page.goto(
+    `/map?lat=${world.area.lat + 0.03}&lon=${world.area.lon + 0.1}&z=11`,
+  );
   await expect(page.getByTestId('map-canvas').first()).toBeVisible();
   await expectRealtimeConnected(page);
   const count = page.getByTestId('vessel-count');
   // Voyager (setup) and Pelita are in view.
-  await expect.poll(async () => Number(await count.textContent())).toBeGreaterThanOrEqual(2);
+  await expect
+    .poll(async () => Number(await count.textContent()))
+    .toBeGreaterThanOrEqual(2);
 
   await test.step('search selects a vessel; its panel shows the latest position', async () => {
     await page.getByTestId('map-search').fill(pelita.name);
-    await page.getByRole('option', { name: new RegExp(pelita.name) }).first().click();
+    await page
+      .getByRole('option', { name: new RegExp(pelita.name) })
+      .first()
+      .click();
     await expect(page).toHaveURL(new RegExp(`vessel=${pelita.mmsi}`));
     const panel = page.getByTestId('vessel-panel');
-    await expect(panel.getByTestId('vessel-panel-name')).toHaveText(pelita.name);
+    await expect(panel.getByTestId('vessel-panel-name')).toHaveText(
+      pelita.name,
+    );
     await expect(panel.getByText('Armada Anda')).toBeVisible();
     const last = fixes.at(-1)!;
     await expect(panel).toContainText(latText(last.lat));
@@ -62,10 +77,13 @@ test('live map: ingested vessels appear and move in realtime; the panel plays th
     await page.waitForTimeout(1500);
     const before = Number(await count.textContent());
     const at = offset(start, -1500, 1500);
-    await ingestAll(world.aisIngestKey.key, [anchored(newcomer, at, new Date())]);
-    await expect.poll(async () => Number(await count.textContent()), { timeout: 30_000 }).toBe(
-      before + 1,
-    );
+    await ingestAll(world.aisIngestKey.key, [
+      anchored(newcomer, at, new Date()),
+    ]);
+    await expect
+      .poll(async () => Number(await count.textContent()), { timeout: 30_000 })
+      // (other test files may add vessels near the area meanwhile)
+      .toBeGreaterThan(before);
   });
 
   await test.step('the selected vessel moves: the panel follows the realtime position', async () => {

@@ -998,8 +998,13 @@ pnpm new:service      # scaffold a new service from templates/nest-service
 - End-to-end suite (`e2e/`, `pnpm e2e`): the backend scenarios (vitest, `e2e/api`: identity and
   roles, tenancy, fleet projections, AIS, telemetry/CII/SEEMP, geo, safety and surveillance
   detectors with resolution, notification channels, methodology) through the gateway, the
-  realtime socket, Mailpit and MQTT only, then the Playwright smoke tests (`e2e/tests`). It
-  provisions its own organizations and users per run (repeatable on a stack holding data) and
+  realtime socket, Mailpit and MQTT only, then Playwright: the gateway smoke tests (`e2e/tests`)
+  and the browser tests of the web app against the real services (`e2e/ui`, `pnpm e2e:ui`: every
+  role's navigation and permission-gated actions, live map and track, alerts raised,
+  acknowledged and resolved live, telemetry/CII values with their method sources, zones, alert
+  rules, administration, session renewal, both languages and themes; documentation screenshots
+  in `e2e/ui/screenshots`). It provisions its own organizations and users per run (repeatable on
+  a stack holding data) and
   expects the e2e overlay `infra/compose/docker-compose.e2e.yml` (`pnpm stack:up -- --e2e`:
   documented variables that shorten the alert cooldowns and analyser intervals, a simulated
   Batam upstream and a host webhook receiver). Details: `infra/README.md`, "End-to-end tests".

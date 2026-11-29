@@ -1,0 +1,122 @@
+# Changelog
+
+All notable changes of the **AIS Maritime Intelligence platform** (the central repository
+`ais-its-platform` and the set of component versions it pins as submodules) are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); platform versions follow
+[Semantic Versioning](https://semver.org/). Each component repository keeps its own CHANGELOG with
+the details.
+
+## [Unreleased]
+
+## [2.0.0] - 2026-11-29
+
+AIS Maritime Intelligence v2: the AIS-ITS-CII-SEEMP MVP rebuilt as event-driven services on
+PostgreSQL + TimescaleDB + PostGIS and NATS JetStream, with sign-in, roles, multi-tenancy,
+server-side detectors, persisted alerts and full methodology traceability. Architecture:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); decisions: [`docs/adr/`](docs/adr/README.md).
+
+### Highlights
+
+- **Vessel tracking**: AIS from upstream feeds, Socket.IO pushers and REST; positions as hypertables
+  with continuous aggregates; a live map fed over WebSocket every second.
+- **CII and SEEMP**: fuel per voyage segment (telemetry → first formula → Holtrop–Mennen with the
+  Open-Meteo weather correction), CII attained/required/rating/grade per calendar year, reduction
+  factors through 2030, the 12 SEEMP measures with what-if simulation, IMO DCS-style summaries.
+- **Navigational safety**: the pipeline Early Warning System with legacy parity and a new collision
+  risk detector (CPA/TCPA with hysteresis).
+- **Surveillance**: illegal transhipment, dark vessels, navigational status anomalies, geofence
+  violations and illegal-fishing loitering, with authority review.
+- **Alerts and notifications**: one inbox for every detector with merging by `dedupKey` and
+  automatic resolution (`alert.resolved.v1`), alert rules, e-mail, Telegram and signed webhooks,
+  realtime pushes across replicas.
+- **Identity and tenancy**: organizations, five roles, permissions per route, TOTP MFA, API keys with
+  scopes and rotation, a central audit log.
+- **Methodology**: every formula, constant and threshold traceable in
+  [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) and the machine-readable catalog, shown in the web app.
+
+### Added — per repository
+
+- **`ais-its-platform`** (this repository, formerly `ais-its-cii-seemp`):
+  - Normative engineering specification [`docs/PLATFORM_SPEC.md`](docs/PLATFORM_SPEC.md),
+    methodology and reference catalog, MongoDB migration runbook.
+  - Every component as a submodule with relative URLs and one pnpm workspace (`pnpm bootstrap`,
+    turbo tasks `build`, `typecheck`, `lint`, `test`, `test:int`).
+  - Infrastructure: compose (PostgreSQL 17 + TimescaleDB + PostGIS, NATS with MQTT, Valkey, RustFS,
+    Mailpit, Traefik, Grafana LGTM; profiles `tiles` and `legacy`), `bootstrap.sql` with one schema
+    and role per service, the Traefik route table for host and stack upstreams, the Grafana
+    dashboard, the Helm chart `ais-its-platform` with the generic `ais-its-service` subchart,
+    smoke, routes and Helm checks.
+  - Stack mode (`pnpm stack:up`, images built from the workspace) and the end-to-end suite `e2e/`
+    (API scenarios with vitest, gateway smoke and browser tests per role with Playwright).
+  - The service template `templates/nest-service` and `pnpm new:service` (plain and detector
+    services), the migrator `tools/mongo-migrator`.
+  - Central documentation: README (Bahasa Indonesia and English), architecture, ADRs 0001–0011,
+    runbook, and the generated catalogs [`docs/EVENTS.md`](docs/EVENTS.md) and
+    [`docs/API.md`](docs/API.md) (`pnpm docs:catalogs`, `pnpm docs:catalogs:check`).
+- **`ais-its-contracts`** (`@darmawanweb/ais-its-contracts` 0.4, `@darmawanweb/ais-its-nest` 0.3):
+  isomorphic contracts (event envelope and payload schemas, streams, subjects, consumers, AsyncAPI,
+  roles and permissions, realtime protocol, problem details, the methodology catalog with
+  `references:verify`) and the NestJS 12 service kit (configuration, logging, HTTP conventions,
+  default-deny guards, database and migrator, NATS publishing, durable/ordered/exclusive consumers,
+  dead-lettering, per-key transactional outbox, replay, Valkey, audit, health, metrics, tracing,
+  test helpers) with the **Detector SDK**.
+- **`ais-its-auth-service`**: users, organizations, memberships and invitations, EdDSA access tokens
+  and JWKS with key rotation, rotating refresh cookies with reuse detection, TOTP MFA, API keys with
+  scopes, expiry and rotation grace periods, the central audit log with CSV export, transactional
+  audit outbox.
+- **`ais-its-pipeline`**: ingestor (upstream Socket.IO feeds, pusher socket, REST ingest, status) and
+  processor (legacy navstatus prediction and coast distance, duplicate filter fixed to compare with
+  the latest position, positions hypertable, latest positions, traffic statistics, outbox-published
+  position events, exclusive consumer with hot standby).
+- **`ais-its-fleet-service`**: vessels with dimensions, engines, ports and photos (S3), reference data
+  with the IMO CII reference lines, rating vectors and fuel factors as seeds with sources, the
+  registry of particulars, the safe fuel-formula grammar, vessel snapshots through the outbox.
+- **`ais-its-telemetry-service`**: fuel readings over REST and MQTT, devices with connection state,
+  hourly/daily aggregates and CSV export, the publication relay to `FUEL`.
+- **`ais-its-emission-service`**: segments and fuel estimation by method priority, daily and annual
+  CII (calendar year, hierarchical continuous aggregates), reduction factors, manual annual records,
+  SEEMP recommendations, simulations and scenarios, DCS summaries, recomputation by replay.
+- **`ais-its-geo-service`**: validated zones and geofences (global or per organization), GeoJSON and
+  vector-tile layers, zone snapshots through the outbox, seeds of the legacy pipeline and Batam
+  transhipment area.
+- **`ais-its-safety-service`**: detectors `ews` and `collision`, safety state per vessel, encounters,
+  statistics, published resolutions and failover across replicas.
+- **`ais-its-surveillance-service`**: detectors `transhipment`, `anomaly`, `dark`, `geofence` and
+  `fishing`, event review, heatmaps, historical fishing violations, published resolutions and
+  failover across replicas.
+- **`ais-its-notification-service`**: alert inbox with occurrences, read marks, statistics and CSV
+  export, alert rules, deliveries by e-mail, Telegram and webhooks with per-channel signing keys,
+  transactional e-mail, the Socket.IO realtime gateway with cross-instance alert fan-out.
+- **`ais-its-web`** (formerly `ais-its-cii-seemp-fe`): the v2 web app (React 19, Vite, Tailwind,
+  TanStack Query, MapLibre + deck.gl) with sign-in and MFA, live map, alerts, EWS and collision risk,
+  surveillance, fleet dashboard, vessels, CII and SEEMP, telemetry, zones, alert rules,
+  administration, methodology pages, Indonesian/English and light/dark themes; API clients
+  generated from the services' OpenAPI documents.
+- **`ais-its-mvp-api`** (formerly `ais-its-cii-seemp-be`): phase-0 hardening of the MVP API, served at
+  `/api/v1` behind the gateway's `forwardAuth` until the cut-over.
+
+### Changed (from the MVP)
+
+- Intentional changes are listed in
+  [PLATFORM_SPEC.md §15](docs/PLATFORM_SPEC.md#15-intentional-changes-from-legacy): duplicate filter
+  against the latest position, no hard-coded default CII, CII per calendar year, a safe formula
+  evaluator, the telemetry activity window in minutes, authentication everywhere, server-side
+  detectors with persisted alerts, pipeline zones from the geo service.
+- The three MVP repositories were renamed (`ais-its-platform`, `ais-its-web`, `ais-its-mvp-api`); their
+  last MVP state is tagged `mvp-final`.
+
+### Upgrade notes
+
+- MVP data moves with [`tools/mongo-migrator`](tools/mongo-migrator/README.md) following
+  [`docs/migration/MONGO_TO_V2.md`](docs/migration/MONGO_TO_V2.md).
+- Deploy consumers of new events before their producers (notification before safety and
+  surveillance); see [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+
+## MVP — tag `mvp-final`
+
+The AIS-ITS-CII-SEEMP MVP for Vibra Dananjaya's thesis: an Express + MongoDB API and a React
+frontend computing the IMO CII from vessel movements, SEEMP recommendations, the pipeline Early
+Warning System, the navstatus anomaly, illegal transhipment and the illegal-fishing heatmap.
+
+[Unreleased]: https://github.com/DarmawanWeb/ais-its-platform/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/DarmawanWeb/ais-its-platform/compare/mvp-final...v2.0.0

@@ -2,7 +2,7 @@
   "name": "ais-its-platform-e2e",
   "version": "0.2.0",
   "private": true,
-  "description": "End-to-end tests of a running AIS Maritime Intelligence stack through the gateway: the backend scenarios (vitest, api/) and the browser smoke tests (Playwright, tests/) \u2014 docs/PLATFORM_SPEC.md \u00a716 `pnpm e2e`.",
+  "description": "End-to-end tests of a running AIS Maritime Intelligence stack through the gateway: the backend scenarios (vitest, api/), the gateway smoke tests (Playwright, tests/) and the web app per role and feature (Playwright, ui/) — docs/PLATFORM_SPEC.md §16 `pnpm e2e`.",
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
