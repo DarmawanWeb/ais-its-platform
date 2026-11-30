@@ -52,6 +52,18 @@ the details.
   pinned by digest, `LICENSE`). Notification fills the new `RealtimeAlert` members; emission
   requires `report:read` on the IMO DCS reports (spec §8.4).
 
+### Changed
+
+- Backing images of the compose file (dev and stack mode): NATS 2.12 → 2.15, Valkey 8 → 9,
+  Traefik v3.5 → v3.8, RustFS 1.0.6 → 1.0.7, checked with the full stack, the smoke test and both
+  end-to-end suites on existing and fresh volumes. The gateway routing test
+  (`infra/scripts/routes-test.sh`) now runs the compose file's Traefik image instead of its own
+  `traefik:v3.5`, and `infra/scripts/helm-check.sh` validates against the Traefik v3.8.0 CRDs.
+  Valkey 9 data cannot be read by Valkey 8: going back means removing `aisits_valkey-data`.
+- Dependabot no longer proposes major updates of `mongo` (the legacy profile stays on 7: the MVP's
+  driver supports servers up to 8.0, and mongod 9 cannot open a volume written by 7) or of `node`
+  (Node majors move with every repository at once, spec §2).
+
 ## [2.0.0] - 2026-11-29
 
 AIS Maritime Intelligence v2: the AIS-ITS-CII-SEEMP MVP rebuilt as event-driven services on

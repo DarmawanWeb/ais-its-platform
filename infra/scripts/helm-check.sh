@@ -20,7 +20,8 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 HELM_IMAGE=alpine/helm:3.19.0
 K3S_IMAGE=rancher/k3s:v1.31.6-k3s1
-TRAEFIK_VERSION=v3.5.6                # CRDs of the Traefik version the platform runs
+TRAEFIK_VERSION=v3.8.0                # CRDs of the Traefik version the platform runs (keep in step
+                                      # with the gateway image in infra/compose/docker-compose.yml)
 CRDS_URL=https://raw.githubusercontent.com/traefik/traefik/$TRAEFIK_VERSION/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
 K3S=aisits-helm-check-$$
 WORK=$(mktemp -d)

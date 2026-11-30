@@ -95,7 +95,7 @@ recreated and re-bootstrapped (see PostgreSQL).
 | OTLP | gRPC `localhost:4317`, HTTP http://localhost:4318 | — |
 | PostgreSQL 17 + TimescaleDB 2.32 + PostGIS 3.7 | `localhost:5432`, database `aisits` | superuser `postgres` / `postgres`; `<schema>_svc` / `<schema>_svc`; `tiles_ro` / `tiles_ro` |
 | NATS | `nats://localhost:4222`, monitoring http://localhost:8222, MQTT `tcp://localhost:1883` | none |
-| Valkey 8 | `redis://localhost:6379` | none |
+| Valkey 9 | `redis://localhost:6379` | none |
 | S3 API (RustFS) | http://localhost:9000 (path-style, region `us-east-1`) | `aisits-dev` / `aisits-dev-secret` |
 | S3 console | http://localhost:9001/rustfs/console/ | same as the API |
 | Mailpit | UI http://localhost:8025, SMTP `localhost:1025` | none (any SMTP auth accepted) |
@@ -556,4 +556,5 @@ error every few seconds. MongoDB is published on 27017 for the legacy data migra
 | `port is already allocated` on 3001–3011 in stack mode | The `pnpm dev` processes still run on the host; stop them (stack and dev mode use the same ports). |
 | Gateway 502 right after `stack:up` / after `stack:down` and `pnpm dev` | The gateway still has the other mode's upstreams: `pnpm stack:down` then `pnpm infra:up` (dev), or `pnpm stack:up` (stack) recreates it. |
 | Map without background tiles in stack mode | The default OSM/satellite tiles need internet; set `WEB_MAP_STYLE_URL` / `WEB_MAP_OSM_TILES_URL` for a local tile server. |
+| `valkey` restarts in a loop after going back to an older compose file (`Can't handle RDB format version`) | Data written by Valkey 9 cannot be read by Valkey 8, so there is no downgrade: remove the volume (`docker volume rm aisits_valkey-data`; dev cache and state only). |
 | Reset everything | `docker compose -f infra/compose/docker-compose.yml --profile tiles --profile legacy down -v` |

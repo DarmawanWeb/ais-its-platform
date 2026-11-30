@@ -81,7 +81,7 @@ flowchart LR
   martin["Martin vector tiles :3010"]
   nats[("NATS JetStream<br/>+ MQTT gateway")]
   pg[("PostgreSQL 17<br/>TimescaleDB + PostGIS<br/>database aisits")]
-  valkey[("Valkey 8")]
+  valkey[("Valkey 9")]
   s3[("S3 object storage<br/>vessel photos")]
   lgtm["Grafana LGTM<br/>Prometheus, Tempo, Loki"]
 

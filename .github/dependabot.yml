@@ -12,6 +12,11 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # Node majors move with the whole platform in one change (spec §2 and §11: Node.js 24 LTS,
+      # .nvmrc 24 in every repository); node:26-alpine also ships without corepack.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /templates/nest-service
@@ -21,6 +26,11 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # Node majors move with the whole platform in one change (spec §2 and §11: Node.js 24 LTS,
+      # .nvmrc 24 in every repository); node:26-alpine also ships without corepack.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /infra/compose
@@ -30,6 +40,12 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # mongo serves only the legacy profile (MVP API and the data migration) and stays on 7: the
+      # MVP's driver (mongoose 8.15, mongodb 6.16) supports servers up to 8.0, and mongod 9 cannot
+      # open a volume written by 7 (featureCompatibilityVersion 7.0) without the 8.0 step.
+      - dependency-name: mongo
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

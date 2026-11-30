@@ -93,7 +93,7 @@ services:
   # ---------------------------------------------------------------------------
   nats:
     <<: *service
-    image: nats:2.12-alpine@sha256:b270f5e2428354c0335612694d7dd2fb588148e567a5757fdff325ef9c9332e6
+    image: nats:2.15-alpine@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
     container_name: aisits-nats
     command: ["nats-server", "--config", "/etc/nats/nats.conf"]
     environment:
@@ -118,11 +118,11 @@ services:
         limits: { memory: 512m }
 
   # ---------------------------------------------------------------------------
-  # Valkey 8 — cache, rate limits, AIS last positions (spec §2)
+  # Valkey 9 — cache, rate limits, AIS last positions (spec §2)
   # ---------------------------------------------------------------------------
   valkey:
     <<: *service
-    image: valkey/valkey:8-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+    image: valkey/valkey:9-alpine@sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742
     container_name: aisits-valkey
     # AOF persistence; evict only keys that carry a TTL (caches, throttling
     # windows) if the dev memory cap is ever reached.
@@ -148,7 +148,7 @@ services:
   # ---------------------------------------------------------------------------
   s3:
     <<: *service
-    image: rustfs/rustfs:1.0.6         # RUSTFS_* variables and the bundled `rc` client
+    image: rustfs/rustfs:1.0.7         # RUSTFS_* variables and the bundled `rc` client
     container_name: aisits-s3
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-aisits-dev}
@@ -224,7 +224,7 @@ services:
   # ---------------------------------------------------------------------------
   gateway:
     <<: [*service, *host-access]
-    image: traefik:v3.5@sha256:16acb89c6db341182970d6fdafece31303b0a380a8ed7aa51682e225229bf1d2
+    image: traefik:v3.8@sha256:00c9734983e74ae35a1fc18eaee9e9da13f3dde95c4e45b3b8c3b60e0dbd2d17
     container_name: aisits-gateway
     # `legacy` reaches legacy-be, which nothing else may reach (see there).
     networks: [aisits, legacy]

@@ -73,7 +73,7 @@ emission service (`/api/v2/seemp/*`, `seemp_measures`).
 | OpenAPI | `@nestjs/swagger` ^12 (+ `@fastify/static`) — UI at `/docs`, JSON at `/openapi.json`, file `openapi.json` committed at repo root |
 | DB access | `pg` ^8 + **drizzle-orm ^0.45** (queries) and **plain SQL migrations** (schema) |
 | Messaging | **NATS JetStream** via `@nats-io/transport-node` ^3.5 + `@nats-io/jetstream` ^3.5 |
-| Cache / rate limit | Valkey 8 via `ioredis` ^5.11 |
+| Cache / rate limit | Valkey 9 via `ioredis` ^5.11 |
 | Auth crypto | `jose` ^6 (EdDSA/Ed25519 JWT, JWKS), `@node-rs/argon2` ^2 (argon2id), `otpauth` ^9 (TOTP) |
 | Logging | `nestjs-pino` ^5 + `pino` ^10 (JSON; `pino-pretty` in dev) |
 | Tracing | OpenTelemetry Node SDK (OTLP/HTTP) when `OTEL_EXPORTER_OTLP_ENDPOINT` is set |

@@ -9,7 +9,8 @@
 # blocked paths, forwardAuth with identity-header stripping, the /tiles prefix
 # strip, rate limits, response headers, compression, and that the token of an
 # e-mailed reset link never reaches the access log.
-# Needs bash and docker (images traefik:v3.5 and node:24-alpine).
+# Needs bash and docker (the gateway image of infra/compose/docker-compose.yml and
+# node:24-alpine).
 #
 #   infra/scripts/routes-test.sh          # also run by infra/scripts/smoke.sh
 #
@@ -21,6 +22,9 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 RUN=aisits-routes-$$
 SECRET="reset-token-$RANDOM$RANDOM"   # sent in a reset link; must not be logged
 MARKER="marker-$RANDOM$RANDOM"        # sent to an API route; must be logged
+# The Traefik image the platform runs (compose service gateway), so the test never drifts from it.
+GATEWAY_IMAGE=$(sed -n 's/^ *image: *\(traefik:[^ ]*\).*/\1/p' "$ROOT/infra/compose/docker-compose.yml" | head -n 1)
+[ -n "$GATEWAY_IMAGE" ] || { echo "no traefik image in infra/compose/docker-compose.yml" >&2; exit 1; }
 
 cleanup() {
   docker rm -f "$RUN-gateway" "$RUN-echo" >/dev/null 2>&1
@@ -33,7 +37,7 @@ docker run -d --name "$RUN-gateway" --network "$RUN" --network-alias gateway \
   -e AISITS_GATEWAY_UPSTREAMS=stack \
   -v "$ROOT/infra/traefik/traefik.yml:/etc/traefik/traefik.yml:ro" \
   -v "$ROOT/infra/traefik/dynamic:/etc/traefik/dynamic:ro" \
-  traefik:v3.5 >/dev/null || exit 1
+  "$GATEWAY_IMAGE" >/dev/null || exit 1
 
 aliases=()
 for host in auth fleet ais-ingestor ais-processor telemetry emission surveillance notification geo safety \
