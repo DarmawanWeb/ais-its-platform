@@ -46,7 +46,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- $env := $c.env | default dict }}
 {{- $secretEnv := $c.secretEnv | default dict }}
 {{- $feeds := list }}
-{{- range $key := list "AIS_PRIMARY_URL" "AIS_BATAM_URL" }}
+{{- range $key := list "AIS_PRIMARY_URL" }}
 {{- if index $env $key | default (index $secretEnv $key) | default "" | toString | trim }}
 {{- $feeds = append $feeds $key }}
 {{- end }}

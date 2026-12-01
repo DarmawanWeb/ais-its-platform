@@ -280,7 +280,9 @@ consumers ensure their durable consumers.
 | `aisits.telemetry.<deviceId>` (core NATS, from MQTT topic `aisits/telemetry/<deviceId>`) | raw device JSON | devices | telemetry (core subscription, queue group) |
 | `aisits.notification.realtime.v1` (core NATS) | `RealtimeAlertFanout` (`alert:raised` / `alert:updated` pushes) | notification | notification (core subscription `notification-realtime-fanout`, **fan-out**: every instance) |
 
-`<source>` ∈ `primary | batam | pusher`. `<partition>` = `mmsi % 16` (use `subjects.aisPosition(mmsi)`
+`<source>` ∈ `primary | batam | pusher`; `batam` is the former Batam upstream, removed in
+ais-pipeline 0.2.2 (the primary feed covers all of Indonesia): no producer publishes it any more,
+the value stays valid for stored data. `<partition>` = `mmsi % 16` (use `subjects.aisPosition(mmsi)`
 from contracts; never build subjects by hand). Partitions allow scaling a consumer horizontally with
 per-vessel ordering by filtering `ais.position.v1.<p>.>`.
 
@@ -651,10 +653,11 @@ AIS data only — no safety or surveillance logic. One repository, one image, tw
 `node dist/apps/ingestor/main.js` and `node dist/apps/processor/main.js` (shared code in `src/shared`).
 
 **Ingestor** (stateless, no DB):
-- Upstream socket.io clients (legacy parity `src/config/ws.ts`, `ws-batam.ts`): `AIS_PRIMARY_URL`,
-  `AIS_BATAM_URL`, `AIS_UPSTREAM_TOKEN`, event `messageFromServer`, payload legacy
+- Upstream socket.io client (legacy parity `src/config/ws.ts`): `AIS_PRIMARY_URL` (all of
+  Indonesia), `AIS_UPSTREAM_TOKEN`, event `messageFromServer`, payload legacy
   `TimestampedAisMessage` (`{ message: { data: { valid, aistype, mmsi, navstatus, lon, lat, cog, sog, hdg, utc }, port }, timestamp }`).
-  Each upstream can be disabled by leaving its URL empty. Reconnect with backoff; metrics per source.
+  The upstream is disabled by leaving its URL empty. Reconnect with backoff; metrics per source.
+  The legacy Batam client (`ws-batam.ts`, `AIS_BATAM_URL`) was dropped in ais-pipeline 0.2.2.
 - socket.io server for pushers at path `/api/v2/ingest/socket`, handshake `auth: { apiKey }`
   (scope `ais:ingest`), event `ais:data` (legacy format). 🔑
 - `POST /ingest/ais` 🔑 [`ais:ingest`] body: one message or an array (≤ 1000) in legacy format or
@@ -684,9 +687,10 @@ AIS data only — no safety or surveillance logic. One repository, one image, tw
   - `GET /ais/vessels/:mmsi/latest`
   - `GET /ais/vessels/:mmsi/track?from&to&resolution=raw|1m&simplify=` (default last 24 h, raw ≤ 7 d)
   - `GET /ais/pairs/track?mmsi1&mmsi2&from&to` (legacy `/ais/routes/:mmsi1/:mmsi2`)
-  - `GET /ais/stats` → `{ activeVessels, messagesLastMinute, bySource }`
+  - `GET /ais/stats` → `{ activeVessels, messagesLastMinute, bySource }` (`bySource`: `primary`,
+    `pusher`; the totals also count stored positions of the former `batam` feed)
 - Domain metrics: `aisits_ais_messages_total{source,outcome}`, `aisits_ais_ingest_lag_seconds`.
-- Extra env: `AIS_PRIMARY_URL`, `AIS_BATAM_URL`, `AIS_UPSTREAM_TOKEN`, `AIS_DEDUP_MIN_DISTANCE_M=0.1`,
+- Extra env: `AIS_PRIMARY_URL`, `AIS_UPSTREAM_TOKEN`, `AIS_DEDUP_MIN_DISTANCE_M=0.1`,
   `GEO_COASTLINE_PATH`, `PROCESSOR_BATCH_SIZE=500`, `PROCESSOR_FLUSH_MS=1000`.
 
 ### 13.3 fleet (`ais-its-fleet-service`, schema `fleet`, port 3002)
@@ -871,7 +875,8 @@ Endpoints [safety:read; tenancy per §8.5]:
 Responsibilities: **illegal-activity analytics** built on the Detector SDK (§18). Detectors:
 - **transhipment** (legacy `services/illegal-transhipment/*`, `utils/illegal-transhipment.ts`,
   `workers/illegal-transhipment-child-worker.ts`): candidate pairs among vessels from source `batam`
-  or inside zones of kind `transhipment_area`, seen within 5 min, within 600 m (PostGIS `ST_DWithin`
+  (`TRANSHIPMENT_SOURCES`; no live feed produces `batam` since ais-pipeline 0.2.2, so by default
+  candidates come from the zones) or inside zones of kind `transhipment_area`, seen within 5 min, within 600 m (PostGIS `ST_DWithin`
   on `vessel_state`), scored by legacy speed × location × heading priorities and accumulated in
   `transhipment_pairs`; pairs above threshold are analysed with the legacy interpolation algorithm
   over `track_points`; results stored as events with accuracy, start/end, priority distribution.
@@ -1013,7 +1018,7 @@ pnpm new:service      # scaffold a new service from templates/nest-service
   a stack holding data) and
   expects the e2e overlay `infra/compose/docker-compose.e2e.yml` (`pnpm stack:up -- --e2e`:
   documented variables that shorten the alert cooldowns and analyser intervals, a simulated
-  Batam upstream and a host webhook receiver). Details: `infra/README.md`, "End-to-end tests".
+  primary upstream whose vessels are transhipment candidates, and a host webhook receiver). Details: `infra/README.md`, "End-to-end tests".
 
 ---
 

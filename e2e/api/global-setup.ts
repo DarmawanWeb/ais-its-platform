@@ -4,7 +4,7 @@
  * one user per role of spec §8.4 (invited by the platform admin; the
  * invitation e-mail is read from Mailpit and accepted with
  * `POST /auth/password/reset`), an `ais:ingest` API key, reference data ids,
- * an unused MMSI block and the Batam upstream simulator.
+ * an unused MMSI block and the primary upstream simulator.
  */
 import { randomBytes, randomInt } from 'node:crypto';
 
@@ -176,9 +176,9 @@ export default async function setup(
     auxEngineId: await pick('/api/v2/engines', 'man_d2866le'),
   };
 
-  // The ingestor (e2e overlay) connects to the simulated Batam upstream.
+  // The ingestor (e2e overlay) connects to the simulated primary upstream.
   await eventually(() => upstream!.connected() > 0, {
-    what: 'the ingestor to connect to the e2e Batam upstream (stack started with --e2e?)',
+    what: 'the ingestor to connect to the e2e primary upstream (stack started with --e2e?)',
     timeoutMs: 60_000,
   });
 

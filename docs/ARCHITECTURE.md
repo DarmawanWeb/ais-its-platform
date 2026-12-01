@@ -33,7 +33,7 @@ handbook of its service.
 flowchart TB
   operators["Operators<br/>fleet managers, authorities,<br/>organization and platform admins"]
   partners["Partners and AIS pushers<br/>API key"]
-  feeds["AIS upstream providers<br/>Socket.IO feeds: primary, Batam"]
+  feeds["AIS upstream provider<br/>Socket.IO feed: primary (all of Indonesia)"]
   meters["Fuel meters<br/>MQTT or REST, API key"]
   platform["AIS Maritime Intelligence<br/>vessel tracking, CII and SEEMP,<br/>navigational safety, surveillance,<br/>alerts and notifications"]
   meteo["Open-Meteo<br/>weather API"]

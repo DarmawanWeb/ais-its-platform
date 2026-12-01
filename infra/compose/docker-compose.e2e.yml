@@ -21,11 +21,16 @@
 #   notification   WEBHOOK_ALLOW_PRIVATE_TARGETS: the suite's webhook receiver
 #                  runs on the host (host.docker.internal), a private address
 #                  the SSRF guard refuses by default
-#   ais-ingestor   AIS_BATAM_URL: the suite runs a socket.io server playing the
-#                  Batam upstream on the host (E2E_UPSTREAM_PORT, 38181), and
+#   ais-ingestor   AIS_PRIMARY_URL: the suite runs a socket.io server playing the
+#                  primary upstream on the host (E2E_UPSTREAM_PORT, 38181), and
 #                  reconnects within 5 s (AIS_UPSTREAM_RECONNECT_MAX_MS) when
 #                  the suite starts it; while no suite runs, the feed shows
 #                  "connecting" in GET /api/v2/ingest/status (expected)
+#   surveillance   TRANSHIPMENT_SOURCES batam → primary: the vessels of the
+#                  simulated primary feed are transhipment candidates, as the
+#                  Batam feed's were before ais-pipeline 0.2.2 removed it (the
+#                  default `batam` matches no live feed any more; outside the
+#                  suite, candidates come from transhipment_area zones)
 #   emission       CII_PUBLISH_INTERVAL_S 60 → 5 (cii:updated pushes)
 #
 # DEVELOPMENT AND TESTS ONLY: never use these values in production.
@@ -41,6 +46,7 @@ services:
       ALERT_COOLDOWN_MIN: "0"
       TRANSHIPMENT_ANALYSIS_INTERVAL_S: "5"
       TRANSHIPMENT_REANALYSIS_COOLDOWN_MIN: "0"
+      TRANSHIPMENT_SOURCES: primary
       DARK_CHECK_INTERVAL_S: "5"
 
   notification:
@@ -54,6 +60,6 @@ services:
 
   ais-ingestor:
     environment:
-      AIS_BATAM_URL: http://host.docker.internal:${E2E_UPSTREAM_PORT:-38181}
+      AIS_PRIMARY_URL: http://host.docker.internal:${E2E_UPSTREAM_PORT:-38181}
       AIS_UPSTREAM_RECONNECT_MAX_MS: "5000"
     extra_hosts: ["host.docker.internal:host-gateway"]

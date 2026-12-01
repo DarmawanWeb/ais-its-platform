@@ -1,7 +1,8 @@
 /**
  * Scenario 8 — surveillance (surveillance README "Detectors"): transhipment
- * (two vessels of the Batam feed close and slow for 40 minutes, analysed by
- * the legacy score), dark vessel (an AIS gap of more than DARK_GAP_MIN before
+ * (two vessels of the primary feed close and slow for 40 minutes, made
+ * candidates by the e2e overlay's TRANSHIPMENT_SOURCES, analysed by the
+ * legacy score), dark vessel (an AIS gap of more than DARK_GAP_MIN before
  * the feed's event-time watermark) and zone violation (geofence of an
  * organization's restricted zone). Each alert is raised and resolved
  * (alert.resolved.v1): the events API, the notification inbox and the socket
@@ -129,7 +130,7 @@ describe('scenario 8: surveillance detectors', () => {
     ).toBe(400);
   });
 
-  describe('transhipment (Batam feed)', () => {
+  describe('transhipment (primary feed)', () => {
     let alert: InboxAlert;
 
     it('raises a transhipment alert for two vessels side by side for 40 minutes', async () => {

@@ -153,7 +153,7 @@ Disarankan: gladi bersih penuh (`run` + `verify`) pada salinan staging beberapa 
 | T−7 hari | gladi bersih di staging dengan salinan MongoDB produksi dan state directory sendiri (`--state-dir .migration-state-staging`: checkpoint staging tidak boleh terbawa ke produksi); ukur durasi |
 | T−1 hari | `plan` pada produksi; sign-off pemilik data atas daftar rejected/adjusted |
 | T0 | umumkan jendela pemeliharaan |
-| T0 + 5 mnt | **MVP read-only**: kosongkan `LEGACY_AIS_PRIMARY_URL`/`LEGACY_AIS_BATAM_URL` (tidak ada feed AIS baru ke MVP) dan set `LEGACY_ALLOWED_ORIGINS` ke origin yang tidak dipakai (penulisan dari browser ditolak 403), lalu `docker compose --profile legacy up -d legacy-be`. MVP tetap melayani pembacaan `/api/v1` |
+| T0 + 5 mnt | **MVP read-only**: kosongkan `LEGACY_AIS_PRIMARY_URL` (tidak ada feed AIS baru ke MVP; feed Batam sudah tidak ada) dan set `LEGACY_ALLOWED_ORIGINS` ke origin yang tidak dipakai (penulisan dari browser ditolak 403), lalu `docker compose --profile legacy up -d legacy-be`. MVP tetap melayani pembacaan `/api/v1` |
 | | konfirmasi read-only: hitung dokumen `ais`/`fueldatas` dua kali berselang 5 menit — harus sama |
 | | pastikan ingestor v2 tersambung ke feed AIS (posisi live mulai masuk ke v2) |
 | T0 + 15 mnt | backup MongoDB final (§4.1) dan snapshot PostgreSQL (§4.2) |

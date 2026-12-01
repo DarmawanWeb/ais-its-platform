@@ -379,8 +379,10 @@ services:
       TRUST_FORWARD_AUTH: "true"
       # Empty = no live feed: the MVP API then dials its built-in default
       # (http://localhost:8080) and logs a connection error every few seconds.
+      # There is no Batam upstream any more (the primary feed covers all of
+      # Indonesia): the MVP's Batam client (WEBSOCKET_BATAM_URI) is left unset
+      # and dials that default too.
       WEBSOCKET_URI: ${LEGACY_AIS_PRIMARY_URL:-}
-      WEBSOCKET_BATAM_URI: ${LEGACY_AIS_BATAM_URL:-}
       WEBSOCKET_TOKEN: ${LEGACY_AIS_TOKEN:-}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3020/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]

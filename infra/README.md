@@ -126,7 +126,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318   # optional: traces to Grafan
 |---|---|---|---|---|
 | auth | 3001 | `postgres://auth_svc:auth_svc@localhost:5432/aisits` | `auth` | `COOKIE_SECURE=false` |
 | fleet | 3002 | `postgres://fleet_svc:fleet_svc@localhost:5432/aisits` | `fleet` | `S3_ENDPOINT=http://localhost:9000` `S3_REGION=us-east-1` `S3_ACCESS_KEY=aisits-dev` `S3_SECRET_KEY=aisits-dev-secret` `S3_BUCKET_PHOTOS=vessel-photos` `S3_FORCE_PATH_STYLE=true` `S3_PUBLIC_ENDPOINT=http://localhost:9000` |
-| ais-ingestor | 3003 | — (stateless) | — | `AIS_PRIMARY_URL`, `AIS_BATAM_URL` (empty = off) |
+| ais-ingestor | 3003 | — (stateless) | — | `AIS_PRIMARY_URL` (all of Indonesia; empty = off) |
 | ais-processor | 3004 | `postgres://ais_svc:ais_svc@localhost:5432/aisits` | `ais` | |
 | telemetry | 3005 | `postgres://telemetry_svc:telemetry_svc@localhost:5432/aisits` | `telemetry` | MQTT devices arrive on core subject `aisits.telemetry.>` |
 | emission | 3006 | `postgres://emission_svc:emission_svc@localhost:5432/aisits` | `emission` | |
@@ -162,7 +162,7 @@ stack:down`, then `pnpm infra:up` (the gateway is recreated with `host` upstream
 |---|---|---|---|
 | `aisits-auth` | `aisits/auth:stack` | 3001 | signing key and platform admin created at first start |
 | `aisits-fleet` | `aisits/fleet:stack` | 3002 | photos in the `vessel-photos` bucket (`S3_PUBLIC_ENDPOINT` for browsers) |
-| `aisits-ais-ingestor`, `aisits-ais-processor` | `aisits/ais-pipeline:stack` | 3003, 3004 | one image, two commands; no upstream feed unless `AIS_PRIMARY_URL`/`AIS_BATAM_URL` |
+| `aisits-ais-ingestor`, `aisits-ais-processor` | `aisits/ais-pipeline:stack` | 3003, 3004 | one image, two commands; no upstream feed unless `AIS_PRIMARY_URL` |
 | `aisits-telemetry` | `aisits/telemetry:stack` | 3005 | MQTT through `mqtt://nats:1883` |
 | `aisits-emission` | `aisits/emission:stack` | 3006 | `EMISSION_WEATHER_ENABLED=false` without internet |
 | `aisits-surveillance` | `aisits/surveillance:stack` | 3007 | |
@@ -234,11 +234,11 @@ about 20 s on a warm stack.
 | `01-identity` | admin login (EdDSA claims, JWKS, cookie), refresh rotation + reuse detection + Origin check, logout, wrong password, invitation and password-reset e-mails, MFA (TOTP), switch-org, `/me` permissions per role, a role × service matrix (25 probes), §5 conventions, API keys (`ais:ingest` grant rule, scopes, revocation), audit log + CSV |
 | `02-tenancy` | B cannot see/change A's vessels (summary view only), zones, alert rules, alerts, detector events, readings, CII, SEEMP; AIS and safety states stay shared |
 | `03-fleet` | reference data, vessels per organization, photo upload to S3 (presigned URL), the FLEET snapshot in ais-processor, safety, telemetry and emission (create, rename, tombstone) |
-| `04-ais` | REST ingest with an API key (implausible reports listed), pusher socket `ais:data`, the Batam upstream, latest / batch / track / out-of-order, viewport `positions` batches and `vessel:position` |
+| `04-ais` | REST ingest with an API key (implausible reports listed), pusher socket `ais:data`, the primary upstream, latest / batch / track / out-of-order, viewport `positions` batches and `vessel:position` |
 | `05-telemetry-emission` | HTTP device (API key) and MQTT device readings, telemetry-method segments, CII year-to-date / daily / annual against the spec formulas and method ids, CSV, DCS, recomputation, SEEMP, `cii:updated` |
 | `06-geo` | organization and global zones, ETag / If-Match, validation, GeoJSON; geofence enter/leave and a zone update seen by surveillance |
 | `07-safety` | CPA/TCPA collision alert raised and resolved after the pass, pipeline EWS (org-owned zone, tenancy) raised and resolved; inbox, `safety:states`, `alert:raised` / `alert:updated` |
-| `08-surveillance` | transhipment (Batam feed, 40 min side by side), dark vessel (AIS gap), restricted-zone violation: raised and resolved; authority review |
+| `08-surveillance` | transhipment (primary feed, 40 min side by side), dark vessel (AIS gap), restricted-zone violation: raised and resolved; authority review |
 | `09-notification` | rule with e-mail (Mailpit) and webhook (host receiver, HMAC verified) channels, delivery log, read marks, CSV export, acknowledge and resolve pushed as `alert:updated`, signed test notification |
 | `10-methodology` | every service's methodology lists catalogued ids with the references of `docs/references/methods.json`, anchored in `docs/METHODOLOGY.md`; detectors' method ids |
 
@@ -254,7 +254,8 @@ stay the defaults:
 | surveillance | `TRANSHIPMENT_REANALYSIS_COOLDOWN_MIN` | 15 → 0 | a pair analysed while its positions were still arriving is analysed again |
 | notification | `WEBHOOK_ALLOW_PRIVATE_TARGETS` (+ `host.docker.internal`) | false → true | the webhook receiver of the suite runs on the host |
 | emission | `CII_PUBLISH_INTERVAL_S` | 60 → 5 | `cii:updated` within seconds |
-| ais-ingestor | `AIS_BATAM_URL` (+ `AIS_UPSTREAM_RECONNECT_MAX_MS` 5000) | unset → `http://host.docker.internal:38181` | the suite plays the Batam upstream (socket.io, `E2E_UPSTREAM_PORT`); without a suite the feed shows `connecting` in `GET /api/v2/ingest/status` |
+| surveillance | `TRANSHIPMENT_SOURCES` | `batam` → `primary` | the simulated primary feed's vessels are transhipment candidates (the default `batam` matches no live feed since ais-pipeline 0.2.2; elsewhere candidates come from `transhipment_area` zones) |
+| ais-ingestor | `AIS_PRIMARY_URL` (+ `AIS_UPSTREAM_RECONNECT_MAX_MS` 5000) | unset → `http://host.docker.internal:38181` | the suite plays the primary upstream (socket.io, `E2E_UPSTREAM_PORT`); without a suite the feed shows `connecting` in `GET /api/v2/ingest/status` |
 
 Detectors work on event time, so the scenarios send reports dated in the past within the
 ingestor's plausibility window (≤ 24 h old): the transhipment encounter took place 2 hours
@@ -269,7 +270,8 @@ mode), `E2E_WEBHOOK_BIND` (`0.0.0.0`), `E2E_UPSTREAM_PORT` (38181), `E2E_WAIT_MS
 one asynchronous expectation, 120 000), `E2E_WORKERS` (4), `E2E_CHROMIUM_PATH` (Playwright),
 `E2E_UI_WORKERS` (1), `E2E_UI_SCREENSHOTS` (`off` skips the screenshots).
 In dev mode (`pnpm infra:up` + `pnpm dev`) set the variables of the table in the services'
-`.env` (`AIS_BATAM_URL=http://localhost:38181`) and `E2E_WEBHOOK_HOST=localhost`.
+`.env` (`AIS_PRIMARY_URL=http://localhost:38181`, `TRANSHIPMENT_SOURCES=primary`) and
+`E2E_WEBHOOK_HOST=localhost`.
 
 #### Browser tests (`e2e/ui`)
 
@@ -540,7 +542,7 @@ error every few seconds. MongoDB is published on 27017 for the legacy data migra
 | Gateway 403 | Path is on the block list (`/internal`, `/metrics`, `/docs`, `/openapi.json`) — call the service directly on its port in dev. |
 | Gateway 429 | Rate limit of the anonymous auth endpoints; wait a minute or raise it in `traefik/dynamic/routes.yml`. |
 | `password authentication failed` | Service `.env` password differs from `infra/compose/.env` (applied on every `up`); URL-encode special characters in URLs. |
-| `pnpm e2e`: timed out waiting for the ingestor to connect to the e2e Batam upstream | The stack runs without the e2e overlay: `pnpm stack:up -- --e2e --no-build` (recreates the changed containers), or port 38181 is taken (`E2E_UPSTREAM_PORT` for both). |
+| `pnpm e2e`: timed out waiting for the ingestor to connect to the e2e primary upstream | The stack runs without the e2e overlay: `pnpm stack:up -- --e2e --no-build` (recreates the changed containers), or port 38181 is taken (`E2E_UPSTREAM_PORT` for both). |
 | `pnpm e2e`: an alert is not resolved in time | The alert cooldowns are the defaults (10 min): start the stack with `--e2e`. |
 | `insufficient resources` from JetStream | Dev cap reached (8 GB file store): purge streams (`nats stream purge AIS_RAW`) or `down -v`. |
 | MQTT messages missing | Publish with QoS 1 (see NATS). |

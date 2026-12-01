@@ -146,8 +146,7 @@ services:
       PORT: "3003"
       DATABASE_URL: postgres://ais_svc:${AIS_SVC_PASSWORD:-ais_svc}@postgres:5432/aisits
       DATABASE_SCHEMA: ais
-      AIS_PRIMARY_URL: ${AIS_PRIMARY_URL:-}        # empty = upstream off; push with an API key instead
-      AIS_BATAM_URL: ${AIS_BATAM_URL:-}
+      AIS_PRIMARY_URL: ${AIS_PRIMARY_URL:-}        # all of Indonesia; empty = upstream off (push with an API key)
       AIS_UPSTREAM_TOKEN: ${AIS_UPSTREAM_TOKEN:-}
     ports: ["${BIND_ADDRESS:-127.0.0.1}:3003:3003"]
     healthcheck: { <<: *ready, test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3003/health/ready"] }

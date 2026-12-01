@@ -77,7 +77,7 @@ rollout strategies and disruption budgets: [Replicas and rollouts](#replicas-and
 | `ais-its-ais-processor`, `ais-its-telemetry`, `ais-its-emission`, `ais-its-geo`, `ais-its-safety`, `ais-its-surveillance` | `DATABASE_URL` (role `<schema>_svc`, database `aisits`) |
 | `ais-its-notification` | `DATABASE_URL`, `SMTP_URL`, `TELEGRAM_BOT_TOKEN`, `WEBHOOK_SIGNING_SECRET` |
 | `ais-its-martin` | `DATABASE_URL` (role `tiles_ro`) |
-| `ais-its-mvp-api` | `MONGO_URI`, `MONGO_DB_NAME`, `JWT_SECRET` (≥ 32 chars), `REFRESH_TOKEN_SECRET`, and for the live AIS feed `WEBSOCKET_URI`, `WEBSOCKET_BATAM_URI`, `WEBSOCKET_TOKEN` — without them the MVP API dials `http://localhost:8080`, logs a connection error every few seconds and its `/api/v1` AIS and CII data goes stale |
+| `ais-its-mvp-api` | `MONGO_URI`, `MONGO_DB_NAME`, `JWT_SECRET` (≥ 32 chars), `REFRESH_TOKEN_SECRET`, and for the live AIS feed `WEBSOCKET_URI`, `WEBSOCKET_TOKEN` — without them the MVP API dials `http://localhost:8080`, logs a connection error every few seconds and its `/api/v1` AIS and CII data goes stale (its Batam client, `WEBSOCKET_BATAM_URI`, always does: there is no Batam upstream any more) |
 | `ais-its-tls` | TLS certificate for the gateway host (e.g. from cert-manager) |
 
 Create them from your secret manager (External Secrets Operator, Sealed Secrets, SOPS…). By hand:

@@ -1,6 +1,6 @@
 /**
  * Provisions one run of the browser tests through public APIs only (like
- * api/global-setup.ts, without the Batam upstream simulator): a shipping
+ * api/global-setup.ts, without the primary upstream simulator): a shipping
  * company and an authority, one user per role (invited by the platform admin;
  * the invitation is read from Mailpit and accepted), an `ais:ingest` key, an
  * unused MMSI block, and the fleet vessel "Voyager" that sailed a 60-minute

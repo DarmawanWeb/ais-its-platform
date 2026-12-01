@@ -1,7 +1,7 @@
 /**
  * Scenario 4 — AIS (ais-pipeline README): positions through the three ingest
  * paths (REST with an `ais:ingest` API key, the pusher socket `ais:data`, the
- * Batam upstream feed), read back from the processor (latest, batch lookup,
+ * primary upstream feed), read back from the processor (latest, batch lookup,
  * track, out-of-order handling, statistics) and pushed in realtime batches
  * over the notification socket to a viewport subscription (spec §9).
  */
@@ -191,7 +191,7 @@ describe('scenario 4: AIS ingest, processing, queries and realtime', () => {
     expect(refused).not.toBe('connected');
   });
 
-  it('Batam upstream feed: reports arrive with source batam', async () => {
+  it('primary upstream feed: reports arrive with source primary; no Batam feed any more', async () => {
     const fixes = track({
       mmsi: upstream,
       start: { lat: kit.area.lat - 0.05, lon: kit.area.lon },
@@ -213,15 +213,18 @@ describe('scenario 4: AIS ingest, processing, queries and realtime', () => {
       },
       { what: 'the upstream position' },
     );
-    expect(latest.source).toBe('batam');
+    expect(latest.source).toBe('primary');
     const status = await as.superAdmin.ok('/api/v2/ingest/status');
-    const batam = status.upstreams.find(
-      (u: { source: string }) => u.source === 'batam',
-    );
-    expect(batam.state).toBe('connected');
-    expect(batam.activity.published).toBeGreaterThanOrEqual(3);
+    // ais-pipeline 0.2.2: the primary upstream (all of Indonesia) is the only one.
+    expect(status.upstreams.map((u: { source: string }) => u.source)).toEqual([
+      'primary',
+    ]);
+    const primary = status.upstreams[0];
+    expect(primary.state).toBe('connected');
+    expect(primary.activity.published).toBeGreaterThanOrEqual(3);
     const stats = await as.viewerA.ok('/api/v2/ais/stats');
-    expect(stats.bySource.batam.activeVessels).toBeGreaterThanOrEqual(1);
+    expect(Object.keys(stats.bySource)).toEqual(['primary', 'pusher']);
+    expect(stats.bySource.primary.activeVessels).toBeGreaterThanOrEqual(1);
   });
 
   it('traffic statistics: current counters and the sampled history', async () => {

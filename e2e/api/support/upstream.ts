@@ -1,8 +1,9 @@
 /**
- * A socket.io server playing the Batam AIS upstream (ais-pipeline
- * `AIS_BATAM_URL`, event `messageFromServer`): the e2e overlay of the stack
- * points the ingestor at it (infra/compose/docker-compose.e2e.yml). It runs in
- * the global setup; scenario workers hand it messages through `POST /__emit`.
+ * A socket.io server playing the primary AIS upstream (ais-pipeline
+ * `AIS_PRIMARY_URL`, event `messageFromServer`; the only upstream since
+ * ais-pipeline 0.2.2): the e2e overlay of the stack points the ingestor at it
+ * (infra/compose/docker-compose.e2e.yml). It runs in the global setup;
+ * scenario workers hand it messages through `POST /__emit`.
  */
 import { createServer, type Server as HttpServer } from 'node:http';
 
@@ -63,7 +64,7 @@ export async function startUpstream(bind: string): Promise<UpstreamServer> {
   };
 }
 
-/** Sends fixes through the Batam upstream (from any worker). */
+/** Sends fixes through the primary upstream (from any worker). */
 export async function emitUpstream(fixes: readonly Fix[]): Promise<number> {
   const response = await fetch(`http://127.0.0.1:${UPSTREAM_PORT}/__emit`, {
     method: 'POST',
@@ -73,6 +74,6 @@ export async function emitUpstream(fixes: readonly Fix[]): Promise<number> {
   if (!response.ok) throw new Error(`upstream emit: ${response.status}`);
   const body = (await response.json()) as { sockets: number };
   if (body.sockets === 0)
-    throw new Error('no ingestor is connected to the e2e Batam upstream');
+    throw new Error('no ingestor is connected to the e2e primary upstream');
   return body.sockets;
 }

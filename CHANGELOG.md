@@ -8,6 +8,19 @@ the details.
 
 ## [Unreleased]
 
+### Removed
+
+- **Batam AIS feed** (ais-pipeline 0.2.2): the primary upstream now covers all of Indonesia.
+  `AIS_BATAM_URL` is gone from the stack compose, the Helm values and their feed check (a leftover
+  value is ignored by the ingestor with a startup warning), and the MVP's `LEGACY_AIS_BATAM_URL`
+  from the legacy profile. `GET /api/v2/ais/stats` and `/ais/stats/series` drop `bySource.batam`
+  (the web app follows with its client), `GET /api/v2/ingest/status` lists the `primary` upstream
+  only. Stored positions with source `batam` stay readable (no migration; the contracts keep the
+  value). The e2e overlay plays the primary upstream instead of Batam and sets
+  `TRANSHIPMENT_SOURCES=primary` for surveillance so the transhipment scenario keeps its
+  candidates; outside the suite, transhipment candidates now come from `transhipment_area` zones
+  only (surveillance's default source `batam` matches no live feed).
+
 ### Security
 
 - **NATS authentication** (kit `@darmawanweb/ais-its-nest` 0.3.2): services can authenticate to

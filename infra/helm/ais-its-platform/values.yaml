@@ -100,8 +100,7 @@ ais-ingestor:
   # render fails otherwise (templates/checks.yaml; it reads env and secretEnv).
   env:
     SERVICE_NAME: ais-ingestor
-    AIS_PRIMARY_URL: ""          # empty = upstream disabled
-    AIS_BATAM_URL: ""
+    AIS_PRIMARY_URL: ""          # all of Indonesia; empty = upstream disabled
   # AIS_UPSTREAM_TOKEN (stateless: no database)
   existingSecret: ais-its-ais-ingestor
 
@@ -288,7 +287,7 @@ legacy-be:
     # services, so they cannot drift. Append MVP dashboard origins if needed.
     ALLOWED_ORIGINS: "{{ .Values.global.env.CORS_ORIGINS }}"
   # MONGO_URI, MONGO_DB_NAME, JWT_SECRET, REFRESH_TOKEN_SECRET; WEBSOCKET_URI,
-  # WEBSOCKET_BATAM_URI, WEBSOCKET_TOKEN for the live AIS feed (infra/helm/README.md)
+  # WEBSOCKET_TOKEN for the live AIS feed (infra/helm/README.md)
   existingSecret: ais-its-mvp-api
   resources:
     requests: { cpu: 100m, memory: 256Mi }
