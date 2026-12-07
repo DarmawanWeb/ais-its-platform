@@ -198,7 +198,7 @@ services:
   # ---------------------------------------------------------------------------
   mailpit:
     <<: *service
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     container_name: aisits-mailpit
     environment:
       MP_MAX_MESSAGES: "5000"
