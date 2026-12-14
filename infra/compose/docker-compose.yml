@@ -323,7 +323,7 @@ services:
   # ---------------------------------------------------------------------------
   mongo:
     <<: *service
-    image: mongo:7@sha256:41e8195b2791692695e1dc9bd21cd51d0a3af05fff8ace9304a5c1acf94f1ae1
+    image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
     container_name: aisits-mongo
     profiles: [legacy]
     networks: [aisits, legacy]         # aisits: the legacy data migration (spec §1)
