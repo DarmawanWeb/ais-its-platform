@@ -45,7 +45,7 @@ services:
   # ---------------------------------------------------------------------------
   postgres:
     <<: *service
-    image: timescale/timescaledb-ha:pg17@sha256:e8e86fbec1c92f2710edc62c5676c1c92daf4ac4b6c123b96ae952028ea562f3
+    image: timescale/timescaledb-ha:pg17@sha256:92e315f96bfcaa0cf2a9d59040c92529fb7960d457a6485b6e9df7b45a72de14
     container_name: aisits-postgres
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}   # superuser "postgres"
